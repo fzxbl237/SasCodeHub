@@ -1,0 +1,229 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:vm="using:SasCodeHub.ViewModels"
+             x:DataType="vm:SettingsViewModel"
+             x:Class="SasCodeHub.Views.SettingsView">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.eyebrow">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="1.4" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        </Style>
+        <Style Selector="Border.panel">
+            <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPanel}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Border.db-card">
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="TextBlock.path">
+            <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource MonoFontFamily}" />
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="28,24,28,36" Spacing="18" MaxWidth="1000" HorizontalAlignment="Left">
+
+                <!-- Header -->
+                <StackPanel Spacing="6" MaxWidth="760" HorizontalAlignment="Left">
+                    <TextBlock Classes="eyebrow" Text="PREFERENCES" />
+                    <TextBlock Text="设置"
+                               FontSize="{arc:ArcDesignTokenResource Type3XL}"
+                               FontWeight="SemiBold"
+                               Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                    <TextBlock Classes="muted"
+                               Text="调整外观，查看 SQLite 目录库与文档库的存储位置，或维护示例数据。"
+                               FontSize="{arc:ArcDesignTokenResource TypeBase}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!-- Appearance -->
+                <Border Classes="panel" Padding="20,18">
+                    <StackPanel Spacing="16">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="section-title" Text="外观" />
+                            <TextBlock Classes="muted" Text="浅色、深色或跟随系统；顶栏的开关也可以随时切换，选择会自动保存。" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="24">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="muted" Text="外观模式" />
+                                <arc:SegmentedControl SelectedValue="{Binding Appearance, Mode=TwoWay}"
+                                                      HorizontalAlignment="Left"
+                                                      AutomationProperties.Name="外观模式">
+                                    <arc:SegmentedOption Value="System" Label="跟随系统" />
+                                    <arc:SegmentedOption Value="Light" Label="浅色" />
+                                    <arc:SegmentedOption Value="Dark" Label="深色" />
+                                </arc:SegmentedControl>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="8">
+                                <TextBlock Classes="muted" Text="强调色" />
+                                <arc:Select Width="220"
+                                            HorizontalAlignment="Left"
+                                            ItemsSource="{Binding AccentOptions}"
+                                            SelectedValue="{Binding Accent, Mode=TwoWay}"
+                                            Placeholder="选择强调色"
+                                            AutomationProperties.Name="强调色" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Databases -->
+                <Border Classes="panel" Padding="20,18">
+                    <StackPanel Spacing="14">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="section-title" Text="数据库与存储" />
+                            <TextBlock Classes="muted" Text="目录库负责目录、标签与搜索；文档库负责完整代码文档和输出图片，两个 SQLite 数据库通过同一个代码 ID 关联。" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                            <Border Classes="db-card">
+                                <StackPanel Spacing="9">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <Border Width="34" Height="34" CornerRadius="11" Background="{arc:ArcDesignTokenResource AccentSubtle}">
+                                            <lucide:LucideIcon Kind="Database" Size="16" Foreground="{arc:ArcDesignTokenResource AccentStrong}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="SQLite 目录库" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource Foreground}" VerticalAlignment="Center" />
+                                        <arc:Badge Grid.Column="2" Size="Small" Tone="Info" Content="关系型" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Classes="muted" Text="{Binding SqliteSummary}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="path" Text="{Binding SqlitePath}" />
+                                    <TextBlock Text="{Binding SqliteSize}" FontSize="{arc:ArcDesignTokenResource TypeSM}" FontWeight="Medium" Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Classes="db-card">
+                                <StackPanel Spacing="9">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <Border Width="34" Height="34" CornerRadius="11" Background="{arc:ArcDesignTokenResource SuccessSubtle}">
+                                            <lucide:LucideIcon Kind="HardDrive" Size="16" Foreground="{arc:ArcDesignTokenResource Success}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="SQLite 文档库" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource Foreground}" VerticalAlignment="Center" />
+                                        <arc:Badge Grid.Column="2" Size="Small" Tone="Success" Content="文档型" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Classes="muted" Text="{Binding DocumentSummary}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="path" Text="{Binding DocumentDbPath}" />
+                                    <TextBlock Text="{Binding DocumentDbSize}" FontSize="{arc:ArcDesignTokenResource TypeSM}" FontWeight="Medium" Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border CornerRadius="14" Padding="12,10" Background="{arc:ArcDesignTokenResource SurfaceMuted}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <lucide:LucideIcon Kind="FolderOpen" Size="15" Foreground="{arc:ArcDesignTokenResource TextMuted}" VerticalAlignment="Center" />
+                                <TextBlock Classes="path" Text="{Binding DataDirectory}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Classes="muted" Text="{Binding TotalSummary}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                <arc:Button Variant="Secondary" Size="Small" Click="OnOpenDataFolder">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <lucide:LucideIcon Kind="FolderOpen" Size="14" />
+                                        <TextBlock Text="打开数据文件夹" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </arc:Button>
+                                <arc:Button Variant="Secondary" Size="Small" Command="{Binding OpenResetDialogCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <lucide:LucideIcon Kind="RefreshCw" Size="14" />
+                                        <TextBlock Text="恢复示例数据" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </arc:Button>
+                                <arc:Button Variant="Danger" Size="Small" Command="{Binding OpenClearDialogCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <lucide:LucideIcon Kind="Trash2" Size="14" />
+                                        <TextBlock Text="清空全部数据" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </arc:Button>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- About -->
+                <Border Classes="panel" Padding="20,18">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="section-title" Text="关于 SAS Code Hub" />
+                            <TextBlock Classes="muted"
+                                       Text="一个本地优先的 SAS 代码仓库：上传代码与输出图表，按关键词检索，点击按钮即可放大预览统计结果。"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                        <WrapPanel ItemSpacing="8" LineSpacing="8">
+                            <arc:Badge Content="Avalonia 12.2.1" />
+                            <arc:Badge Content=".NET 11" />
+                            <arc:Badge Content="TKCode.Arc 1.3.4" Tone="Info" />
+                            <arc:Badge Content="SQLite" Tone="Success" />
+                            <arc:Badge Content="MVVM Toolkit" />
+                        </WrapPanel>
+                        <TextBlock Classes="muted"
+                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                   Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                   Text="所有数据只保存在本机：两个 SQLite 数据库文件位于上面的数据文件夹，不会上传到网络。"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Reset demo data confirmation -->
+        <arc:Dialog x:Name="ResetDialog"
+                    Title="恢复示例数据？"
+                    Description="{Binding ResetDialogDescription}"
+                    IsOpen="{Binding IsResetDialogOpen, Mode=TwoWay}">
+            <Border CornerRadius="14" Padding="14,12" Background="{arc:ArcDesignTokenResource WarningSubtle}">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="将重新生成 6 篇示例代码与 11 张输出图表" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource Foreground}" TextWrapping="Wrap" />
+                    <TextBlock Text="适合首次体验或演示前重置；你自己上传的代码会被删除。" FontSize="{arc:ArcDesignTokenResource TypeSM}" Foreground="{arc:ArcDesignTokenResource TextSecondary}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+            <arc:Dialog.Actions>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <arc:Button Content="取消" Variant="Secondary" arc:Dialog.Result="{x:False}" />
+                    <arc:Button Content="恢复示例数据" Variant="Primary" arc:Dialog.Result="{x:True}" />
+                </StackPanel>
+            </arc:Dialog.Actions>
+        </arc:Dialog>
+
+        <!-- Clear all confirmation -->
+        <arc:Dialog x:Name="ClearDialog"
+                    Title="清空全部数据？"
+                    Description="{Binding ClearDialogDescription}"
+                    IsOpen="{Binding IsClearDialogOpen, Mode=TwoWay}">
+            <Border CornerRadius="14" Padding="14,12" Background="{arc:ArcDesignTokenResource DangerSubtle}">
+                <TextBlock Text="目录库中的代码目录与文档库中的代码文档、输出图片会被全部删除，应用会变成空仓库。"
+                           FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                           Foreground="{arc:ArcDesignTokenResource Danger}"
+                           TextWrapping="Wrap" />
+            </Border>
+            <arc:Dialog.Actions>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <arc:Button Content="取消" Variant="Secondary" arc:Dialog.Result="{x:False}" />
+                    <arc:Button Content="清空全部数据" Variant="Danger" arc:Dialog.Result="{x:True}" />
+                </StackPanel>
+            </arc:Dialog.Actions>
+        </arc:Dialog>
+    </Grid>
+</UserControl>

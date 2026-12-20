@@ -1,0 +1,385 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:vm="using:SasCodeHub.ViewModels"
+             xmlns:views="using:SasCodeHub.Views"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             x:DataType="vm:UploadViewModel"
+             x:Class="SasCodeHub.Views.UploadView">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.eyebrow">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="1.4" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        </Style>
+        <Style Selector="Border.panel">
+            <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPanel}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="arc|Button.icon-danger">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="IsPressScaleEnabled" Value="False" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="28,24,28,28" Spacing="18" MaxWidth="1240" HorizontalAlignment="Stretch">
+
+                <!-- Header -->
+                <StackPanel Spacing="6" MaxWidth="820" HorizontalAlignment="Left">
+                    <TextBlock Classes="eyebrow" Text="PUBLISH" />
+                    <TextBlock Text="{Binding Heading}"
+                               FontSize="{arc:ArcDesignTokenResource Type3XL}"
+                               FontWeight="SemiBold"
+                               Foreground="{arc:ArcDesignTokenResource Foreground}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Description}"
+                               FontSize="{arc:ArcDesignTokenResource TypeBase}"
+                               Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                               TextWrapping="Wrap"
+                               LineHeight="24" />
+                </StackPanel>
+
+                <!-- General error -->
+                <Border CornerRadius="16"
+                        Padding="14,12"
+                        Background="{arc:ArcDesignTokenResource DangerSubtle}"
+                        IsVisible="{Binding HasGeneralError}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <lucide:LucideIcon Kind="CircleAlert"
+                                           Size="17"
+                                           Foreground="{arc:ArcDesignTokenResource Danger}" />
+                        <TextBlock Text="{Binding GeneralError}"
+                                   Foreground="{arc:ArcDesignTokenResource Danger}"
+                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <Grid ColumnDefinitions="1.28*,1*" ColumnSpacing="20">
+                    <!-- Left: metadata and code -->
+                    <StackPanel Spacing="16">
+                        <Border Classes="panel" Padding="18,16">
+                            <StackPanel Spacing="14">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="section-title" Text="基本信息" />
+                                    <TextBlock Classes="muted" Text="这些字段会写入 SQLite，并用于搜索、分类和排序。" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
+                                    <arc:Input Grid.ColumnSpan="2"
+                                               Label="标题"
+                                               Placeholder="例如：Kaplan-Meier 生存曲线与风险表"
+                                               Text="{Binding Title, Mode=TwoWay}"
+                                               ErrorMessage="{Binding TitleError}"
+                                               MaxLength="80" />
+                                    <arc:Input Grid.Row="1"
+                                               Label="作者"
+                                               Placeholder="你的名字或团队"
+                                               Text="{Binding Author, Mode=TwoWay}"
+                                               MaxLength="30" />
+                                    <arc:Select Grid.Row="1"
+                                                Grid.Column="1"
+                                                Label="分类"
+                                                ItemsSource="{Binding CategoryOptions}"
+                                                SelectedValue="{Binding Category, Mode=TwoWay}"
+                                                Placeholder="选择分类" />
+                                    <arc:Input Grid.Row="2"
+                                               Grid.ColumnSpan="2"
+                                               Label="标签"
+                                               Placeholder="生存分析, PROC LIFETEST, 风险表"
+                                               Description="{Binding TagHint}"
+                                               Text="{Binding TagsText, Mode=TwoWay}" />
+                                    <arc:Textarea Grid.Row="3"
+                                                  Grid.ColumnSpan="2"
+                                                  Label="摘要"
+                                                  Placeholder="用一两句话说明这段 SAS 代码解决什么问题、输出什么结果。"
+                                                  Text="{Binding Summary, Mode=TwoWay}"
+                                                  ErrorMessage="{Binding SummaryError}"
+                                                  MaxLength="240"
+                                                  FrameMinHeight="82"
+                                                  IsResizable="False" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="panel" Padding="18,16">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="section-title" Text="SAS 代码" />
+                                        <TextBlock Classes="muted" Text="粘贴代码或导入 .sas 文件；发布后保存在文档库的代码文档中。" />
+                                    </StackPanel>
+                                    <arc:Button Grid.Column="1"
+                                                Variant="Secondary"
+                                                Size="Small"
+                                                VerticalAlignment="Center"
+                                                Click="OnImportCode">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <lucide:LucideIcon Kind="FileUp" Size="14" />
+                                            <TextBlock Text="导入 .sas 文件" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </arc:Button>
+                                </Grid>
+                                <StackPanel Spacing="6">
+                                    <Grid>
+                                        <arc:CodeEditor x:Name="CodeEditor"
+                                                        LanguageId="sas"
+                                                        Text="{Binding Code, Mode=TwoWay}"
+                                                        Height="430"
+                                                        ShowLineNumbers="True"
+                                                        ShowMinimap="False"
+                                                        ShowIndentGuides="False"
+                                                        WordWrap="False"
+                                                        TabSize="4"
+                                                        FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                                        FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                        AutomationProperties.Name="SAS 代码" />
+                                        <!-- Placeholder overlay: CodeEditor has no built-in placeholder. -->
+                                        <TextBlock Margin="56,12,12,12"
+                                                   IsHitTestVisible="False"
+                                                   IsVisible="{Binding Code, Converter={x:Static conv:StringConverters.IsNullOrEmpty}}"
+                                                   Text="在这里粘贴 SAS 程序，例如：&#10;&#10;proc lifetest data=adtte plots=(survival(atrisk=0 to 36 by 6));&#10;    time aval * cnsr(1);&#10;    strata trt / test=logrank;&#10;run;"
+                                                   Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                   FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                   LineHeight="19.6"
+                                                   TextWrapping="Wrap" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding CodeError}"
+                                               IsVisible="{Binding CodeError, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
+                                               Foreground="{arc:ArcDesignTokenResource Danger}"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="muted"
+                                               Text="支持 PROC、DATA 步、宏与 ODS 语句；最多 30 万个字符。"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding CodeStats}"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Right: output images and storage note -->
+                    <StackPanel Grid.Column="1" Spacing="16">
+                        <Border Classes="panel" Padding="18,16">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="section-title" Text="输出图片" />
+                                        <TextBlock Classes="muted" Text="{Binding ImagesHint}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <arc:Badge Grid.Column="1"
+                                               Tone="Info"
+                                               Content="{Binding ImageCountText}"
+                                               VerticalAlignment="Top" />
+                                </Grid>
+
+                                <!-- Picker -->
+                                <Border CornerRadius="18"
+                                        Padding="18,16"
+                                        Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                                        BorderBrush="{arc:ArcDesignTokenResource Border}"
+                                        BorderThickness="1">
+                                    <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                        <Border Width="44"
+                                                Height="44"
+                                                CornerRadius="14"
+                                                Background="{arc:ArcDesignTokenResource AccentSubtle}"
+                                                HorizontalAlignment="Center">
+                                            <lucide:LucideIcon Kind="ImagePlus"
+                                                               Size="21"
+                                                               Foreground="{arc:ArcDesignTokenResource AccentStrong}"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Text="添加 SAS 运行输出的图表"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                   FontWeight="Medium"
+                                                   Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                   HorizontalAlignment="Center" />
+                                        <TextBlock Text="选择 PNG、JPG、WebP、BMP 或 GIF 文件"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                   Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                   HorizontalAlignment="Center" />
+                                        <arc:Button Variant="Secondary"
+                                                    Size="Small"
+                                                    Margin="0,4,0,0"
+                                                    HorizontalAlignment="Center"
+                                                    Click="OnPickImages">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <lucide:LucideIcon Kind="Image" Size="14" />
+                                                <TextBlock Text="选择图片" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </arc:Button>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border CornerRadius="14"
+                                        Padding="12,10"
+                                        Background="{arc:ArcDesignTokenResource DangerSubtle}"
+                                        IsVisible="{Binding HasImagesError}">
+                                    <TextBlock Text="{Binding ImagesError}"
+                                               Foreground="{arc:ArcDesignTokenResource Danger}"
+                                               FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                               TextWrapping="Wrap" />
+                                </Border>
+
+                                <!-- Staged images -->
+                                <ItemsControl ItemsSource="{Binding Images}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ImageDraftViewModel">
+                                            <Border Margin="0,0,0,10"
+                                                    Padding="10"
+                                                    CornerRadius="16"
+                                                    Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                                                    BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                                    BorderThickness="1">
+                                                <Grid ColumnDefinitions="118,*" ColumnSpacing="12">
+                                                    <Border Width="118"
+                                                            Height="86"
+                                                            CornerRadius="12"
+                                                            ClipToBounds="True"
+                                                            Background="{arc:ArcDesignTokenResource Surface}"
+                                                            VerticalAlignment="Top">
+                                                        <Grid>
+                                                            <Image Source="{Binding Bitmap}" Stretch="UniformToFill" />
+                                                            <Border HorizontalAlignment="Left"
+                                                                    VerticalAlignment="Top"
+                                                                    Margin="6"
+                                                                    Padding="7,2"
+                                                                    CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                                                    Background="{arc:ArcDesignTokenResource Accent}"
+                                                                    IsVisible="{Binding IsCover}">
+                                                                <TextBlock Text="封面"
+                                                                           FontSize="11"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" Spacing="6">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                            <TextBlock Text="{Binding FileName}"
+                                                                       FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                                       FontWeight="Medium"
+                                                                       Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       VerticalAlignment="Center" />
+                                                            <arc:Button Grid.Column="1"
+                                                                        Classes="icon-danger"
+                                                                        Variant="Ghost"
+                                                                        AutomationProperties.Name="移除这张图片"
+                                                                        Command="{Binding $parent[views:UploadView].((vm:UploadViewModel)DataContext).RemoveImageCommand}"
+                                                                        CommandParameter="{Binding}">
+                                                                <lucide:LucideIcon Kind="Trash2" Size="14" />
+                                                            </arc:Button>
+                                                        </Grid>
+                                                        <arc:Input Label="图片说明"
+                                                                   IsLabelVisible="False"
+                                                                   Placeholder="图片说明，例如：试验组 vs 对照组生存曲线"
+                                                                   Size="Small"
+                                                                   MaxLength="80"
+                                                                   Text="{Binding Caption, Mode=TwoWay}" />
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                            <TextBlock Text="{Binding MetaText}"
+                                                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                                       Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       VerticalAlignment="Center" />
+                                                            <arc:Button Grid.Column="1"
+                                                                        Content="设为封面"
+                                                                        Variant="Ghost"
+                                                                        Size="Small"
+                                                                        IsVisible="{Binding ShowSetCover}"
+                                                                        Command="{Binding $parent[views:UploadView].((vm:UploadViewModel)DataContext).SetCoverCommand}"
+                                                                        CommandParameter="{Binding}" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Storage note -->
+                        <Border Classes="panel" Padding="16,14">
+                            <StackPanel Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <lucide:LucideIcon Kind="Database"
+                                                       Size="16"
+                                                       Foreground="{arc:ArcDesignTokenResource Accent}" />
+                                    <TextBlock Classes="section-title" Text="双数据库如何分工" FontSize="{arc:ArcDesignTokenResource TypeSM}" />
+                                </StackPanel>
+                                <TextBlock Classes="muted"
+                                           Text="目录库保存标题、摘要、作者、分类、标签、收藏、浏览量与搜索索引；文档库以文档形式保存完整 SAS 源码、分析说明和输出图片的二进制内容。"
+                                           TextWrapping="Wrap"
+                                           LineHeight="22" />
+                                <TextBlock Classes="muted"
+                                           Text="保存或删除时两边同步更新，详情页会把它们重新组合成一篇完整的代码。"
+                                           TextWrapping="Wrap"
+                                           LineHeight="22"
+                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                           Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Sticky action bar -->
+        <Border Grid.Row="1"
+                Padding="28,12"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                Background="{arc:ArcDesignTokenResource Surface}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MaxWidth="1240" HorizontalAlignment="Stretch">
+                <TextBlock Text="发布前会校验标题、摘要、SAS 代码和至少一张输出图片。"
+                           FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                           Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <arc:Button Content="取消"
+                                Variant="Secondary"
+                                Command="{Binding CancelCommand}" />
+                    <arc:Button Variant="Primary"
+                                IsLoading="{Binding IsBusy}"
+                                IsEnabled="{Binding !IsBusy}"
+                                Command="{Binding SubmitCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <lucide:LucideIcon Kind="Upload" Size="16" />
+                            <TextBlock Text="{Binding SubmitLabel}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </arc:Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,412 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:vm="using:SasCodeHub.ViewModels"
+             xmlns:views="using:SasCodeHub.Views"
+             x:DataType="vm:DetailViewModel"
+             x:Class="SasCodeHub.Views.DetailView">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.eyebrow">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="1.2" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+        <Style Selector="TextBlock.meta-label">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+        </Style>
+        <Style Selector="TextBlock.meta-value">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="Border.panel">
+            <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPanel}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="arc|Button.media">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusControl}" />
+            <Setter Property="IsPressScaleEnabled" Value="False" />
+        </Style>
+        <Style Selector="arc|Button.thumb">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="IsPressScaleEnabled" Value="False" />
+        </Style>
+        <Style Selector="arc|Button.related">
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="IsPressScaleEnabled" Value="False" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="28,18,28,36" Spacing="18" MaxWidth="1240" HorizontalAlignment="Stretch">
+
+                <!-- Back link -->
+                <arc:Button Variant="Ghost"
+                            Size="Small"
+                            HorizontalAlignment="Left"
+                            Command="{Binding BackCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <lucide:LucideIcon Kind="ArrowLeft" Size="15" />
+                        <TextBlock Text="返回代码列表" VerticalAlignment="Center" />
+                    </StackPanel>
+                </arc:Button>
+
+                <!-- Header -->
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <arc:Badge Tone="Info" Content="{Binding Category}" />
+                        <arc:Badge Content="{Binding RevisionText}" />
+                        <arc:Badge Tone="Warning" Content="已收藏" IsVisible="{Binding IsFavorite}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Title}"
+                               FontSize="{arc:ArcDesignTokenResource Type3XL}"
+                               FontWeight="SemiBold"
+                               Foreground="{arc:ArcDesignTokenResource Foreground}"
+                               TextWrapping="Wrap"
+                               MaxWidth="900"
+                               HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding Summary}"
+                               FontSize="{arc:ArcDesignTokenResource TypeBase}"
+                               Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                               TextWrapping="Wrap"
+                               LineHeight="24"
+                               MaxWidth="820"
+                               HorizontalAlignment="Left" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <arc:Avatar DisplayName="{Binding Author}" Size="Small" />
+                        <TextBlock Text="{Binding MetaText}"
+                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                   Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="·" Foreground="{arc:ArcDesignTokenResource TextMuted}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding StatsText}"
+                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                   Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Tags}" HorizontalAlignment="Left">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <arc:Badge Size="Small" Content="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Actions -->
+                    <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,4,0,0">
+                        <arc:Button Variant="Primary"
+                                    Command="{Binding PreviewCoverCommand}"
+                                    IsEnabled="{Binding HasImages}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <lucide:LucideIcon Kind="Image" Size="16" />
+                                <TextBlock Text="{Binding PreviewLabel}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
+                        <arc:Button Variant="Secondary" Command="{Binding EditCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <lucide:LucideIcon Kind="Pencil" Size="15" />
+                                <TextBlock Text="编辑" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
+                        <arc:Button Variant="Secondary" Click="OnCopyCode">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <lucide:LucideIcon Kind="Copy" Size="15" />
+                                <TextBlock Text="复制代码" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
+                        <arc:Button Variant="Secondary" Command="{Binding ToggleFavoriteCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Panel Width="15" Height="15" VerticalAlignment="Center">
+                                    <!-- Outline when not favorited; the same Lucide Star shape filled solid once favorited. -->
+                                    <lucide:LucideIcon Kind="Star" Size="15" IsVisible="{Binding !IsFavorite}" />
+                                    <Path Width="14"
+                                          Height="14"
+                                          Stretch="Uniform"
+                                          Fill="{arc:ArcDesignTokenResource Accent}"
+                                          IsVisible="{Binding IsFavorite}"
+                                          Data="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
+                                </Panel>
+                                <TextBlock Text="{Binding FavoriteLabel}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
+                        <arc:Button Variant="Secondary" Click="OnExportCode">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <lucide:LucideIcon Kind="Download" Size="15" />
+                                <TextBlock Text="导出 .sas" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
+                        <arc:Button Variant="Danger" Command="{Binding OpenDeleteDialogCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <lucide:LucideIcon Kind="Trash2" Size="15" />
+                                <TextBlock Text="删除" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
+                    </WrapPanel>
+                </StackPanel>
+
+                <!-- Body: code on the left, outputs and metadata on the right -->
+                <Grid ColumnDefinitions="1.6*,1*" ColumnSpacing="20">
+                    <StackPanel Spacing="16">
+                        <Border Classes="panel" ClipToBounds="True">
+                            <Grid RowDefinitions="Auto,Auto">
+                                <Border Padding="14,10"
+                                        BorderBrush="{arc:ArcDesignTokenResource Border}"
+                                        BorderThickness="0,0,0,1">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <lucide:LucideIcon Kind="CodeXml"
+                                                               Size="15"
+                                                               Foreground="{arc:ArcDesignTokenResource Accent}"
+                                                               VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding FileName}"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                            <arc:Badge Size="Small" Content="SAS" />
+                                        </StackPanel>
+                                        <arc:Button Grid.Column="1"
+                                                    Variant="Ghost"
+                                                    Size="Small"
+                                                    Click="OnCopyCode"
+                                                    AutomationProperties.Name="复制代码">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <lucide:LucideIcon Kind="Copy" Size="14" />
+                                                <TextBlock Text="复制代码" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </arc:Button>
+                                    </Grid>
+                                </Border>
+                                <arc:CodeEditor x:Name="CodeEditor"
+                                                Grid.Row="1"
+                                                LanguageId="sas"
+                                                Text="{Binding Code}"
+                                                IsReadOnly="True"
+                                                Height="{Binding CodeHeight}"
+                                                ShowLineNumbers="True"
+                                                ShowMinimap="False"
+                                                ShowIndentGuides="False"
+                                                WordWrap="False"
+                                                TabSize="4"
+                                                FontFamily="Cascadia Mono, Microsoft YaHei"
+                                                FontSize="13"
+                                                AutomationProperties.Name="SAS 代码" />
+                            </Grid>
+                        </Border>
+
+                        <Border Classes="panel" Padding="18,16">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="eyebrow" Text="分析说明" />
+                                <TextBlock Text="{Binding NotesText}"
+                                           FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                           Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                           TextWrapping="Wrap"
+                                           LineHeight="23" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Spacing="16">
+                        <!-- Output gallery -->
+                        <Border Classes="panel" Padding="14">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="section-title" Text="输出图表" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding StatsText}"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+
+                                <arc:Button Classes="media"
+                                            Variant="Text"
+                                            IsVisible="{Binding HasImages}"
+                                            Command="{Binding PreviewCoverCommand}"
+                                            AutomationProperties.Name="放大预览输出图片">
+                                    <Border Height="236"
+                                            CornerRadius="16"
+                                            ClipToBounds="True"
+                                            Background="{arc:ArcDesignTokenResource SurfaceMuted}">
+                                        <Grid>
+                                            <Image Source="{Binding CoverImage.Bitmap}" Stretch="UniformToFill" />
+                                            <Border HorizontalAlignment="Right"
+                                                    VerticalAlignment="Bottom"
+                                                    Margin="10"
+                                                    Padding="9,5"
+                                                    CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                                    Background="{arc:ArcDesignTokenResource SurfaceRaised}">
+                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                    <lucide:LucideIcon Kind="Maximize2"
+                                                                       Size="13"
+                                                                       Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                                    <TextBlock Text="点击放大"
+                                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                               Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </arc:Button>
+
+                                <StackPanel Spacing="2" IsVisible="{Binding HasImages}">
+                                    <TextBlock Text="{Binding CoverCaption}"
+                                               FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                               FontWeight="Medium"
+                                               Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding CoverMeta}"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                </StackPanel>
+
+                                <ItemsControl ItemsSource="{Binding Images}" IsVisible="{Binding HasImages}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ImageThumbViewModel">
+                                            <arc:Button Classes="thumb"
+                                                        Variant="Text"
+                                                        Click="OnThumbnailClick"
+                                                        AutomationProperties.Name="{Binding Caption}">
+                                                <Border Width="86"
+                                                        Height="62"
+                                                        CornerRadius="11"
+                                                        ClipToBounds="True"
+                                                        Background="{arc:ArcDesignTokenResource SurfaceMuted}">
+                                                    <Image Source="{Binding Bitmap}" Stretch="UniformToFill" />
+                                                </Border>
+                                            </arc:Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <arc:EmptyState Size="Small"
+                                                Title="还没有输出图片"
+                                                Description="编辑这篇代码，上传 SAS 运行输出的图表。"
+                                                IsVisible="{Binding !HasImages}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Metadata -->
+                        <Border Classes="panel" Padding="18,16">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="section-title" Text="代码信息" />
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="18" RowSpacing="9">
+                                    <TextBlock Classes="meta-label" Text="作者" />
+                                    <TextBlock Grid.Column="1" Classes="meta-value" Text="{Binding Author}" />
+                                    <TextBlock Grid.Row="1" Classes="meta-label" Text="分类" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="meta-value" Text="{Binding Category}" />
+                                    <TextBlock Grid.Row="2" Classes="meta-label" Text="文件名称" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="meta-value" Text="{Binding FileName}" />
+                                    <TextBlock Grid.Row="3" Classes="meta-label" Text="SAS 版本" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="meta-value" Text="{Binding SasVersion}" />
+                                    <TextBlock Grid.Row="4" Classes="meta-label" Text="代码行数" />
+                                    <TextBlock Grid.Row="4" Grid.Column="1" Classes="meta-value" Text="{Binding LineCount}" />
+                                    <TextBlock Grid.Row="5" Classes="meta-label" Text="创建时间" />
+                                    <TextBlock Grid.Row="5" Grid.Column="1" Classes="meta-value" Text="{Binding CreatedText}" />
+                                    <TextBlock Grid.Row="6" Classes="meta-label" Text="最近更新" />
+                                    <TextBlock Grid.Row="6" Grid.Column="1" Classes="meta-value" Text="{Binding UpdatedText}" />
+                                    <TextBlock Grid.Row="7" Classes="meta-label" Text="浏览次数" />
+                                    <TextBlock Grid.Row="7" Grid.Column="1" Classes="meta-value" Text="{Binding Views}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Related posts -->
+                        <Border Classes="panel" Padding="14" IsVisible="{Binding HasRelated}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="section-title" Text="相关代码" Margin="4,2,0,2" />
+                                <ItemsControl ItemsSource="{Binding Related}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RelatedPostViewModel">
+                                            <arc:Button Classes="related"
+                                                        Variant="Ghost"
+                                                        Command="{Binding $parent[views:DetailView].((vm:DetailViewModel)DataContext).OpenRelatedCommand}"
+                                                        CommandParameter="{Binding}">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                    <StackPanel Spacing="2">
+                                                        <TextBlock Text="{Binding Title}"
+                                                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                                   FontWeight="Medium"
+                                                                   Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding MetaText}"
+                                                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                                   Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <lucide:LucideIcon Grid.Column="1"
+                                                                       Kind="ChevronRight"
+                                                                       Size="16"
+                                                                       Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                                       VerticalAlignment="Center" />
+                                                </Grid>
+                                            </arc:Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Delete confirmation -->
+        <arc:Dialog x:Name="DeleteDialog"
+                    Title="删除这篇代码？"
+                    Description="{Binding DeleteDescription}"
+                    IsOpen="{Binding IsDeleteDialogOpen, Mode=TwoWay}">
+            <Border CornerRadius="14"
+                    Padding="14,12"
+                    Background="{arc:ArcDesignTokenResource DangerSubtle}">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding Title}"
+                               FontWeight="SemiBold"
+                               Foreground="{arc:ArcDesignTokenResource Foreground}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding StatsText}"
+                               FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                               Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                </StackPanel>
+            </Border>
+            <arc:Dialog.Actions>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <arc:Button Content="取消" Variant="Secondary" arc:Dialog.Result="{x:False}" />
+                    <arc:Button Content="删除代码与图片" Variant="Danger" arc:Dialog.Result="{x:True}" />
+                </StackPanel>
+            </arc:Dialog.Actions>
+        </arc:Dialog>
+    </Grid>
+</UserControl>

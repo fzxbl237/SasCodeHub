@@ -1,0 +1,65 @@
+# Build results
+bin/
+obj/
+publish/
+artifacts/
+
+# Visual Studio / Rider / IntelliJ / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rider.*
+*.DotSettings.user
+
+# Build logs and test results
+*.binlog
+TestResults/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+project.fragment.lock.json
+.nuget/
+
+# Publish / AOT intermediate output
+*.pdb
+*.ilk
+*.iobj
+*.ipdb
+*.exp
+*.lib
+*.obj
+*.dll.config
+*.exe.config
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Logs and temp files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Local tool / assistant state
+.workbuddy-ai/
+
+# Node (promo tooling)
+node_modules/

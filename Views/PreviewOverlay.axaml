@@ -1,0 +1,171 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:vm="using:SasCodeHub.ViewModels"
+             x:DataType="vm:PreviewViewModel"
+             x:Class="SasCodeHub.Views.PreviewOverlay">
+    <UserControl.Styles>
+        <Style Selector="arc|Button.nav">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="22" />
+            <Setter Property="IsPressScaleEnabled" Value="False" />
+        </Style>
+        <Style Selector="arc|Button.icon-close">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="19" />
+            <Setter Property="IsPressScaleEnabled" Value="False" />
+        </Style>
+        <Style Selector="arc|Button.preview-thumb">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="IsPressScaleEnabled" Value="False" />
+        </Style>
+        <Style Selector="Border.thumb-frame">
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="arc|Button.preview-thumb.selected Border.thumb-frame">
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="{arc:ArcDesignTokenResource Scrim}" Padding="30">
+        <Border MaxWidth="1280"
+                CornerRadius="{arc:ArcDesignTokenResource RadiusSurface}"
+                Background="{arc:ArcDesignTokenResource Surface}"
+                BorderBrush="{arc:ArcDesignTokenResource Border}"
+                BorderThickness="1"
+                ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*,Auto" Margin="20,16,20,18">
+                <!-- Header -->
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}"
+                                   FontSize="{arc:ArcDesignTokenResource TypeLG}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="输出图片预览 · 使用 ← → 切换，Esc 关闭"
+                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                   Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                    </StackPanel>
+                    <arc:Badge Grid.Column="1"
+                               Tone="Info"
+                               Content="{Binding CounterText}"
+                               VerticalAlignment="Center" />
+                    <arc:Button Grid.Column="2"
+                                Classes="icon-close"
+                                Variant="Secondary"
+                                AutomationProperties.Name="关闭预览"
+                                Command="{Binding CloseCommand}">
+                        <lucide:LucideIcon Kind="X" Size="17" />
+                    </arc:Button>
+                </Grid>
+
+                <!-- Large image -->
+                <Border Grid.Row="1"
+                        Margin="0,14,0,12"
+                        CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}"
+                        Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                        ClipToBounds="True">
+                    <Grid>
+                        <Image Source="{Binding Current.Bitmap}"
+                               Stretch="Uniform"
+                               Margin="22"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+
+                        <arc:Button Classes="nav"
+                                    Variant="Secondary"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Margin="14,0,0,0"
+                                    IsVisible="{Binding HasMultiple}"
+                                    AutomationProperties.Name="上一张"
+                                    Command="{Binding PreviousCommand}">
+                            <lucide:LucideIcon Kind="ChevronLeft" Size="20" />
+                        </arc:Button>
+                        <arc:Button Classes="nav"
+                                    Variant="Secondary"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,14,0"
+                                    IsVisible="{Binding HasMultiple}"
+                                    AutomationProperties.Name="下一张"
+                                    Command="{Binding NextCommand}">
+                            <lucide:LucideIcon Kind="ChevronRight" Size="20" />
+                        </arc:Button>
+                    </Grid>
+                </Border>
+
+                <!-- Caption and thumbnails -->
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="20">
+                    <StackPanel Spacing="8" VerticalAlignment="Center">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding CaptionText}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeBase}"
+                                       FontWeight="Medium"
+                                       Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding FileMeta}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                       Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                        </StackPanel>
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Images}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PreviewImageViewModel">
+                                        <arc:Button Classes="preview-thumb"
+                                                    Classes.selected="{Binding IsSelected}"
+                                                    Variant="Text"
+                                                    Click="OnThumbnailClick"
+                                                    AutomationProperties.Name="{Binding Caption}">
+                                            <Border Classes="thumb-frame"
+                                                    Width="88"
+                                                    Height="58"
+                                                    CornerRadius="11"
+                                                    ClipToBounds="True"
+                                                    Background="{arc:ArcDesignTokenResource SurfaceMuted}">
+                                                <Image Source="{Binding Bitmap}" Stretch="UniformToFill" />
+                                            </Border>
+                                        </arc:Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                        <arc:Button Content="上一张"
+                                    Variant="Secondary"
+                                    Size="Small"
+                                    IsVisible="{Binding HasMultiple}"
+                                    Command="{Binding PreviousCommand}" />
+                        <arc:Button Content="下一张"
+                                    Variant="Secondary"
+                                    Size="Small"
+                                    IsVisible="{Binding HasMultiple}"
+                                    Command="{Binding NextCommand}" />
+                        <arc:Button Content="关闭预览"
+                                    Variant="Primary"
+                                    Size="Small"
+                                    Command="{Binding CloseCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </Border>
+</UserControl>

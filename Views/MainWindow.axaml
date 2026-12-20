@@ -1,0 +1,15 @@
+<arc:ArcWindow xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+              xmlns:views="using:SasCodeHub.Views"
+              x:Class="SasCodeHub.Views.MainWindow"
+              Title="SAS Code Hub · SAS 代码仓库"
+              Icon="/Assets/app.ico"
+              Width="1440"
+              Height="900"
+              MinWidth="1120"
+              MinHeight="720"
+              Background="{arc:ArcDesignTokenResource Background}"
+              WindowStartupLocation="CenterScreen">
+    <views:MainView />
+</arc:ArcWindow>

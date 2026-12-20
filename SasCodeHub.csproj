@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>SasCodeHub</RootNamespace>
+        <AssemblyName>SasCodeHub</AssemblyName>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+        <!-- App logo (purple rounded tile with the </> glyph) used for the exe/taskbar icon. -->
+        <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+        <!-- The .NET 11 SDK's optimized AOT publish drops Avalonia's compiled XAML ("No precompiled XAML found" at start). -->
+        <UseOptimizedPublish>false</UseOptimizedPublish>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Arc is built against this exact Avalonia version; keep every Avalonia package on it. -->
+        <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+        <PackageReference Include="TKCode.Arc" Version="1.3.5-preview.2" />
+        <PackageReference Include="TKCode.Arc.Blocks.App" Version="1.3.4" />
+        <PackageReference Include="TKCode.Arc.Editor.Controls" Version="1.3.4" />
+        <PackageReference Include="TKCode.Arc.Fonts" Version="1.3.4" />
+        <PackageReference Include="TKCode.Arc.Highlighting" Version="1.3.4" />
+        <PackageReference Include="TKCode.Arc.Icons.Lucide" Version="1.3.4" />
+        <!-- View models: [ObservableProperty] and [RelayCommand] are source-generated, so there is no reflection. -->
+        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+        <!-- SQLite keeps both the relational catalog/search index and the code document/image store. -->
+        <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
+        <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The SAS keyword tables the SAS-Syntax lexer classifies identifiers with. -->
+        <EmbeddedResource Include="Assets\sas-keywords.json" LogicalName="SasCodeHub.Assets.sas-keywords.json" />
+        <!-- App logo for the window icon and the title bar. -->
+        <AvaloniaResource Include="Assets\app.ico" />
+        <AvaloniaResource Include="Assets\app.png" />
+    </ItemGroup>
+</Project>

@@ -1,0 +1,96 @@
+using Avalonia;
+using Avalonia.Media.Imaging;
+using SasCodeHub.Models;
+using SasCodeHub.Services;
+
+namespace SasCodeHub.ViewModels;
+
+/// <summary>One card in the library grid, with its cover image already decoded for the UI.</summary>
+public sealed class PostCardViewModel
+{
+    /// <summary>
+    /// The built-in report charts are drawn on a 1200x760 canvas with a 20px page frame around the rounded paper.
+    /// Cropping that frame lets the paper fill the card cover edge to edge, so the card's own corner is the only
+    /// rounded corner at the top-left instead of a second, offset one showing inside it.
+    /// </summary>
+    private static readonly RelativeRect ReportCoverCrop = new(
+        20d / 1200, 20d / 760, 1160d / 1200, 720d / 760, RelativeUnit.Relative);
+
+    private static readonly RelativeRect FullCover = new(0, 0, 1, 1, RelativeUnit.Relative);
+
+    public PostCardViewModel(PostCard card, DateTime now)
+    {
+        var post = card.Post;
+        Id = post.Id;
+        Title = post.Title;
+        Summary = post.Summary;
+        Author = post.Author;
+        Category = post.Category;
+        FileName = post.FileName;
+        Tags = post.Tags;
+        VisibleTags = post.Tags.Take(3).ToList();
+        Views = post.Views;
+        ImageCount = post.ImageCount;
+        LineCount = post.LineCount;
+        IsFavorite = post.IsFavorite;
+        UpdatedText = ImageLoader.RelativeTime(post.UpdatedAt, now);
+        CreatedText = post.CreatedAt.ToString("yyyy-MM-dd");
+        Cover = ImageLoader.TryDecode(card.CoverImage);
+        CoverSourceRect = Cover is { PixelSize.Width: 1200, PixelSize.Height: 760 } ? ReportCoverCrop : FullCover;
+        CoverBytes = card.CoverImage;
+    }
+
+    public string Id { get; }
+
+    public string Title { get; }
+
+    public string Summary { get; }
+
+    public string ShortSummary => Summary.Length <= 46 ? Summary : Summary[..45].TrimEnd('，', '。', '、', ' ') + "…";
+
+    public string Author { get; }
+
+    public string Category { get; }
+
+    /// <summary>Category and author shown on the card's byline.</summary>
+    public string MetaLine => $"{Category} · {Author}";
+
+    public string FileName { get; }
+
+    public IReadOnlyList<string> Tags { get; }
+
+    public IReadOnlyList<string> VisibleTags { get; }
+
+    public int Views { get; }
+
+    public int ImageCount { get; }
+
+    public int LineCount { get; }
+
+    public bool IsFavorite { get; }
+
+    public string UpdatedText { get; }
+
+    public string CreatedText { get; }
+
+    public Bitmap? Cover { get; }
+
+    /// <summary>Source rectangle of <see cref="Cover"/> drawn on the card, cropping the built-in charts' page frame.</summary>
+    public RelativeRect CoverSourceRect { get; }
+
+    public byte[]? CoverBytes { get; }
+
+    public bool HasCover => Cover is not null;
+
+    public string PreviewLabel => $"预览输出（{ImageCount}）";
+
+    public string MetaText => $"{Author} · {UpdatedText}";
+
+    public string StatsText => $"{Views} 次浏览 · {ImageCount} 张输出 · {LineCount} 行";
+
+    public string CoverBadge => $"{ImageCount} 张输出";
+
+    public string FavoriteBadge => IsFavorite ? "已收藏" : string.Empty;
+
+    public bool ShowFavoriteBadge => IsFavorite;
+}

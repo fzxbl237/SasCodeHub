@@ -1,0 +1,170 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:vm="using:SasCodeHub.ViewModels"
+             xmlns:views="using:SasCodeHub.Views"
+             x:DataType="vm:MainViewModel"
+             x:Class="SasCodeHub.Views.MainView">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:LibraryViewModel">
+            <views:LibraryView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:DetailViewModel">
+            <views:DetailView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:UploadViewModel">
+            <views:UploadView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:SettingsViewModel">
+            <views:SettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:PreviewViewModel">
+            <views:PreviewOverlay />
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <UserControl.Styles>
+        <Style Selector="arc|Sidebar :is(Control).rail-fade">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="arc|Sidebar:collapsed :is(Control).rail-fade">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="arc|Sidebar:motion-full :is(Control).rail-fade">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.16" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="arc|Button.panel-toggle">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="IsPressScaleEnabled" Value="False" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ClipToBounds="True">
+        <DockPanel>
+            <arc:Sidebar x:Name="Nav"
+                         DockPanel.Dock="Left"
+                         IsCollapseButtonVisible="False"
+                         ResizeMode="Overlay"
+                         ExpandedWidth="248"
+                         SelectedKey="{Binding SelectedKey, Mode=TwoWay}">
+                <arc:Sidebar.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="11" Margin="6,0,0,0">
+                        <Border Width="34"
+                                Height="34"
+                                CornerRadius="10"
+                                Background="{arc:ArcDesignTokenResource Accent}">
+                            <lucide:LucideIcon Kind="CodeXml"
+                                               Size="17"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
+                        </Border>
+                        <StackPanel Classes="rail-fade" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="SAS Code Hub"
+                                       FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                            <TextBlock Text="代码与输出图表仓库"
+                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                       Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                        </StackPanel>
+                    </StackPanel>
+                </arc:Sidebar.Header>
+
+                <arc:SidebarSection Header="工作台">
+                    <arc:SidebarItem Key="library"
+                                     Label="代码仓库"
+                                     Icon="{lucide:LucideGeometry Library}"
+                                     Badge="{Binding LibraryBadge}" />
+                    <arc:SidebarItem Key="favorites"
+                                     Label="我的收藏"
+                                     Icon="{lucide:LucideGeometry Star}"
+                                     Badge="{Binding FavoritesBadge}" />
+                </arc:SidebarSection>
+                <arc:SidebarSection Header="发布">
+                    <arc:SidebarItem Key="upload"
+                                     Label="上传代码"
+                                     Icon="{lucide:LucideGeometry Upload}" />
+                </arc:SidebarSection>
+                <arc:SidebarSection Header="系统">
+                    <arc:SidebarItem Key="settings"
+                                     Label="设置"
+                                     Icon="{lucide:LucideGeometry Settings}" />
+                </arc:SidebarSection>
+
+                <arc:Sidebar.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,0,0,0">
+                        <arc:Avatar DisplayName="数析" Size="Small" />
+                        <StackPanel Classes="rail-fade" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="数据分析团队"
+                                       FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                       Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                            <TextBlock Text="本地工作区 · 双数据库"
+                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                       Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                        </StackPanel>
+                    </StackPanel>
+                </arc:Sidebar.Footer>
+            </arc:Sidebar>
+
+            <Grid RowDefinitions="Auto,*" RenderTransform="{Binding #Nav.PageShift}">
+                <Border Height="62"
+                        Padding="18,0,20,0"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                        <arc:Button Classes="panel-toggle"
+                                    Variant="Ghost"
+                                    AutomationProperties.Name="切换侧边栏"
+                                    Click="OnToggleSidebar">
+                            <lucide:LucideIcon Kind="PanelLeft" Size="17" />
+                        </arc:Button>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="{Binding PageTitle}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeBase}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                            <TextBlock Text="{Binding PageSubtitle}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                       Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Padding="10,6"
+                                CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                Background="{arc:ArcDesignTokenResource Surface}"
+                                BorderBrush="{arc:ArcDesignTokenResource Border}"
+                                BorderThickness="1">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <lucide:LucideIcon Kind="Database"
+                                                   Size="14"
+                                                   Foreground="{arc:ArcDesignTokenResource Accent}" />
+                                <TextBlock Text="SQLite"
+                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                           Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                            </StackPanel>
+                        </Border>
+                        <arc:ThemeSwitcher Grid.Column="3" IsIconOnly="True" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" />
+            </Grid>
+        </DockPanel>
+
+        <!-- Output image lightbox, above the whole window. -->
+        <ContentControl Content="{Binding Preview}" IsVisible="{Binding IsPreviewOpen}" />
+
+        <!-- App-wide toasts from Toast.Show(...). -->
+        <arc:ToastStack x:Name="Toasts" />
+    </Grid>
+</UserControl>

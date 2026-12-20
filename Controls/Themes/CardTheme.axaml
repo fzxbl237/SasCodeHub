@@ -1,0 +1,204 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    xmlns:controls="using:SasCodeHub.Controls"
+                    x:Class="SasCodeHub.Controls.CardTheme">
+    <!--
+        Ported from TKCode.Arc 1.3.4: src/TKCode.Arc/Cards/Card/Themes/CardTheme.axaml (MIT).
+        Adapted to a standalone card control: the optional parts are declared once in the template and toggled
+        through the same :has-* pseudo-classes, so no runtime part building is needed.
+
+        Bug fix: the original theme put BorderBrush/BorderThickness and ClipToBounds="True" on the same
+        rounded Border (PART_Frame). Avalonia clips that Border — including its own 1px border stroke — to its
+        CornerRadius, which cuts the stroke apart at the corner arcs. Here PART_Frame only clips the content and
+        the border is drawn by a separate overlay Border (PART_Border) above it, so the rounded corner lines stay
+        continuous.
+    -->
+    <ControlTheme x:Key="{x:Type controls:Card}" TargetType="controls:Card">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:Card">
+                <Panel Name="PART_Root">
+                    <Border Name="PART_Surface"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <Border Name="PART_Frame"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                ClipToBounds="True">
+                            <StackPanel>
+                                <Border Name="PART_Media"
+                                        IsVisible="False"
+                                        ClipToBounds="True"
+                                        Background="{arc:ArcDesignTokenResource SurfaceMuted}">
+                                    <Decorator Name="PART_Zoom" RenderTransformOrigin="50%,50%">
+                                        <ContentPresenter Name="PART_MediaPresenter"
+                                                          Content="{TemplateBinding Media}"
+                                                          HorizontalContentAlignment="Stretch"
+                                                          VerticalContentAlignment="Stretch" />
+                                    </Decorator>
+                                </Border>
+                                <StackPanel Name="PART_Body" Margin="20">
+                                    <TextBlock Name="PART_Title"
+                                               Text="{TemplateBinding Title}"
+                                               AutomationProperties.HeadingLevel="3"
+                                               HorizontalAlignment="Left"
+                                               TextWrapping="Wrap"
+                                               FontSize="{arc:ArcDesignTokenResource TypeLG}"
+                                               FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                               LineHeight="23.4"
+                                               Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                    <TextBlock Name="PART_Description"
+                                               IsVisible="False"
+                                               Text="{TemplateBinding Description}"
+                                               HorizontalAlignment="Left"
+                                               TextWrapping="Wrap"
+                                               Margin="0,8,0,0"
+                                               FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                               LineHeight="19.6"
+                                               Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                                    <ContentPresenter Name="PART_ContentHost"
+                                                      IsVisible="False"
+                                                      Content="{TemplateBinding Content}"
+                                                      TextWrapping="Wrap"
+                                                      FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                      LineHeight="19.6"
+                                                      Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                                    <Grid Name="PART_Footer"
+                                          IsVisible="False"
+                                          ColumnDefinitions="*,Auto"
+                                          ColumnSpacing="12"
+                                          Margin="0,20,0,0">
+                                        <Grid Name="PART_Byline"
+                                              IsVisible="False"
+                                              ColumnDefinitions="Auto,*"
+                                              ColumnSpacing="12"
+                                              VerticalAlignment="Center">
+                                            <Border Name="PART_AvatarSlot"
+                                                    IsVisible="False"
+                                                    Width="32"
+                                                    Height="32"
+                                                    CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                                    Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                                                    ClipToBounds="True">
+                                                <Viewbox Stretch="UniformToFill">
+                                                    <ContentPresenter Name="PART_AvatarPresenter"
+                                                                      Content="{TemplateBinding Avatar}" />
+                                                </Viewbox>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <ContentPresenter Name="PART_MetaPresenter"
+                                                                  IsVisible="False"
+                                                                  Content="{TemplateBinding Meta}"
+                                                                  TextTrimming="CharacterEllipsis"
+                                                                  FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                                  FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                                  LineHeight="16.8"
+                                                                  Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                                <TextBlock Name="PART_Status"
+                                                           IsVisible="False"
+                                                           Text="{TemplateBinding Status}"
+                                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                           LineHeight="16.8"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <ContentPresenter Name="PART_ActionPresenter"
+                                                          Grid.Column="1"
+                                                          IsVisible="False"
+                                                          Content="{TemplateBinding Action}"
+                                                          VerticalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Border>
+                    <!-- Border overlay: outside the clipped frame, so the corner arcs are not cut by the clip. -->
+                    <Border Name="PART_Border"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            IsHitTestVisible="False" />
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPanel}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="ClipToBounds" Value="False" />
+
+        <Style Selector="^ /template/ Border#PART_Surface">
+            <Setter Property="BoxShadow" Value="none" />
+        </Style>
+
+        <!-- Hover lift, border/shadow deepening and media zoom, from Arc's Card and CardTheme. -->
+        <Style Selector="^">
+            <Setter Property="RenderTransform" Value="translateY(0px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="BorderBrush" />
+                    <arc:SpringTransformOperationsTransition Property="RenderTransform" Spring="Snappy" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="^ /template/ Border#PART_Surface">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBoxShadowsTransition Property="BoxShadow" Tween="Standard" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="^ /template/ Decorator#PART_Zoom">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:SpringTransformOperationsTransition Property="RenderTransform" Spring="Smooth" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="^:hover">
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+            <Setter Property="RenderTransform" Value="translateY(-2px)" />
+        </Style>
+        <Style Selector="^:hover /template/ Border#PART_Surface">
+            <Setter Property="BoxShadow" Value="{arc:ArcDesignTokenResource ShadowRaised}" />
+        </Style>
+        <Style Selector="^:hover /template/ Decorator#PART_Zoom">
+            <Setter Property="RenderTransform" Value="scale(1.04)" />
+        </Style>
+
+        <!-- Optional parts show and hide by the :has-* flags the card sets. -->
+        <Style Selector="^:has-media /template/ Border#PART_Media">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:has-description /template/ TextBlock#PART_Description">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:has-content /template/ ContentPresenter#PART_ContentHost">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:has-footer /template/ Grid#PART_Footer">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:has-byline /template/ Grid#PART_Byline">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:has-avatar /template/ Border#PART_AvatarSlot">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:has-meta /template/ ContentPresenter#PART_MetaPresenter">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:has-status /template/ TextBlock#PART_Status">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:has-action /template/ ContentPresenter#PART_ActionPresenter">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

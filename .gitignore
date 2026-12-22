@@ -64,5 +64,11 @@ $RECYCLE.BIN/
 # Node (promo tooling)
 node_modules/
 
-# Promo generated audio (edge-tts voice clips, timing metadata, stems and mixes)
+# Promo generated assets and build outputs
 promo/assets/audio/
+promo/assets/fonts/
+promo/assets/img/
+promo/assets/screens/v2/
+promo/article/
+promo/out/
+promo/.hyperframes/

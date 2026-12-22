@@ -1,0 +1,1639 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>SasCodeHub — 产品短片</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Noto Sans SC";
+        src: url("assets/fonts/NotoSansSC-var.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: "Noto Serif SC";
+        src: url("assets/fonts/NotoSerifSC-var.woff2") format("woff2");
+        font-weight: 200 900;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: "Cascadia Mono";
+        src: url("assets/fonts/CascadiaMono-var.woff2") format("woff2");
+        font-weight: 200 700;
+        font-style: normal;
+        font-display: block;
+      }
+      :root {
+        --ground: #0e0c16;
+        --panel: #15121f;
+        --raised: #1c1730;
+        --ink: #f5f1ff;
+        --muted: #a9a3bf;
+        --faint: #8f89a8;
+        --accent: #7747ff;
+        --accent-bright: #9c7dff;
+        --accent-soft: #cdbdff;
+        --hair: rgba(245, 241, 255, 0.1);
+        --serif: "Noto Serif SC", serif;
+        --sans: "Noto Sans SC", sans-serif;
+        --mono: "Cascadia Mono", monospace;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      body {
+        font-family: var(--sans);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+      img {
+        display: block;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      .scene {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+        opacity: 0;
+        transform-origin: 50% 50%;
+        backface-visibility: hidden;
+      }
+      #s1 {
+        opacity: 1;
+      }
+      .glow,
+      .dots {
+        position: absolute;
+        pointer-events: none;
+      }
+      .dots {
+        inset: 0;
+        background-image: radial-gradient(rgba(245, 241, 255, 0.14) 1.3px, transparent 1.5px);
+        background-size: 44px 44px;
+        opacity: 0.5;
+        -webkit-mask-image: radial-gradient(ellipse 58% 54% at 50% 46%, #000 0%, rgba(0, 0, 0, 0.4) 55%, transparent 100%);
+        mask-image: radial-gradient(ellipse 58% 54% at 50% 46%, #000 0%, rgba(0, 0, 0, 0.4) 55%, transparent 100%);
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        font-family: var(--mono);
+        font-size: 19px;
+        font-weight: 600;
+        line-height: 20px;
+        letter-spacing: 0.24em;
+        color: var(--accent-soft);
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .eyebrow::before {
+        content: "";
+        width: 30px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent-bright);
+        flex: none;
+      }
+      .s-title {
+        font-family: var(--sans);
+        font-weight: 900;
+        color: var(--ink);
+        letter-spacing: -0.01em;
+      }
+      .s-title .line {
+        display: block;
+        white-space: nowrap;
+      }
+      .body {
+        font-family: var(--sans);
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .bl {
+        display: block;
+        white-space: nowrap;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        padding: 11px 22px;
+        border-radius: 999px;
+        background: rgba(28, 23, 48, 0.74);
+        border: 1px solid rgba(245, 241, 255, 0.12);
+        font-size: 21px;
+        font-weight: 500;
+        line-height: 24px;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .chip i {
+        display: block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex: none;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        height: 46px;
+        padding: 0 24px;
+        border-radius: 999px;
+        background: rgba(28, 23, 48, 0.9);
+        border: 1px solid rgba(205, 189, 255, 0.3);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        font-family: var(--sans);
+        font-size: 21px;
+        font-weight: 500;
+        line-height: 1;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .pill-ico {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: rgba(119, 71, 255, 0.3);
+        color: #e2d9ff;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        flex: none;
+      }
+      .pill-ico svg {
+        display: block;
+      }
+      .pill-ico.teal {
+        background: rgba(35, 179, 156, 0.26);
+        color: #9cf0e2;
+      }
+      .pill-ico.gold {
+        background: rgba(240, 168, 58, 0.24);
+        color: #ffd89a;
+      }
+      .window {
+        position: absolute;
+        overflow: hidden;
+        border-radius: 22px;
+        border: 1px solid rgba(245, 241, 255, 0.16);
+        background: #fcfcfc;
+        box-shadow: 0 46px 120px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 90px rgba(119, 71, 255, 0.22);
+      }
+      .window > img {
+        width: 100%;
+        height: auto;
+      }
+      .ring {
+        position: absolute;
+        pointer-events: none;
+        border: 2.5px solid #6f3dff;
+        box-shadow: 0 0 0 4px rgba(119, 71, 255, 0.2), 0 0 24px rgba(119, 71, 255, 0.5);
+      }
+      .ring-pulse {
+        position: absolute;
+        pointer-events: none;
+        border: 2px solid rgba(119, 71, 255, 0.95);
+        opacity: 0;
+      }
+      .ring-teal {
+        border-color: #2fbca5;
+        box-shadow: 0 0 0 4px rgba(35, 179, 156, 0.2), 0 0 24px rgba(35, 179, 156, 0.5);
+      }
+      .ring-pulse-teal {
+        border-color: rgba(47, 188, 165, 0.95);
+      }
+      .window-dark .ring {
+        border-color: #9c7dff;
+        box-shadow: 0 0 0 4px rgba(156, 125, 255, 0.22), 0 0 28px rgba(156, 125, 255, 0.65);
+      }
+
+      /* ---------- persistent HUD ---------- */
+      #hud {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        pointer-events: none;
+      }
+      #hud-brand {
+        position: absolute;
+        left: 64px;
+        top: 44px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      #hud-brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      }
+      #hud-brand span {
+        font-size: 21px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        color: var(--ink);
+        line-height: 1;
+      }
+      #hud-right {
+        position: absolute;
+        right: 64px;
+        top: 53px;
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        color: var(--muted);
+        line-height: 16px;
+      }
+      #hud-track {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 1920px;
+        height: 3px;
+        background: rgba(245, 241, 255, 0.08);
+      }
+      #hud-fill {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, #7747ff 0%, #a688ff 100%);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+
+      /* ---------- S1 hook ---------- */
+      #s1-glow {
+        left: 50%;
+        top: 43%;
+        width: 1560px;
+        height: 940px;
+        margin: -470px 0 0 -780px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(119, 71, 255, 0.36), rgba(119, 71, 255, 0.11) 46%, rgba(119, 71, 255, 0) 73%);
+      }
+      #s1-dots {
+        -webkit-mask-image: radial-gradient(ellipse 52% 48% at 50% 42%, #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
+        mask-image: radial-gradient(ellipse 52% 48% at 50% 42%, #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
+      }
+      .s1-stage {
+        position: absolute;
+        left: 0;
+        top: 216px;
+        width: 1920px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .s1-logo-wrap {
+        position: relative;
+        width: 132px;
+        height: 132px;
+      }
+      .s1-halo {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 600px;
+        height: 600px;
+        margin: -300px 0 0 -300px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(140, 96, 255, 0.5), rgba(124, 80, 255, 0.12) 50%, rgba(124, 80, 255, 0) 74%);
+        pointer-events: none;
+      }
+      .s1-logo-wrap img {
+        position: relative;
+        width: 132px;
+        height: 132px;
+        border-radius: 30px;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(245, 241, 255, 0.12);
+      }
+      .s1-eyebrow {
+        margin-top: 34px;
+      }
+      .s1-title {
+        margin-top: 22px;
+        font-family: var(--serif);
+        font-weight: 900;
+        font-size: 96px;
+        line-height: 1.24;
+        letter-spacing: 0.005em;
+        color: var(--ink);
+      }
+      .s1-line {
+        display: block;
+        white-space: nowrap;
+      }
+      #s1-line2 {
+        color: #d9c9ff;
+      }
+      .s1-brandrow {
+        margin-top: 40px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .s1-dash {
+        width: 46px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent-bright);
+      }
+      .s1-name {
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        color: var(--ink);
+        line-height: 1;
+      }
+      .s1-sep {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent-bright);
+      }
+      .s1-sub {
+        font-size: 24px;
+        font-weight: 400;
+        color: var(--muted);
+        line-height: 1;
+      }
+      #s1-meta {
+        position: absolute;
+        left: 0;
+        top: 942px;
+        width: 1920px;
+        text-align: center;
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.26em;
+        line-height: 20px;
+        color: var(--faint);
+      }
+
+      /* ---------- S2 code library ---------- */
+      #s2-glow {
+        left: 56%;
+        top: 50%;
+        width: 1720px;
+        height: 1040px;
+        margin: -520px 0 0 -860px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(119, 71, 255, 0.3), rgba(119, 71, 255, 0.09) 48%, rgba(119, 71, 255, 0) 74%);
+      }
+      #s2-dots {
+        opacity: 0.38;
+        -webkit-mask-image: radial-gradient(ellipse 70% 62% at 62% 52%, #000 0%, rgba(0, 0, 0, 0.3) 60%, transparent 100%);
+        mask-image: radial-gradient(ellipse 70% 62% at 62% 52%, #000 0%, rgba(0, 0, 0, 0.3) 60%, transparent 100%);
+      }
+      .s2-copy {
+        position: absolute;
+        left: 108px;
+        top: 244px;
+        width: 540px;
+      }
+      .s2-title {
+        margin-top: 24px;
+        font-size: 60px;
+        line-height: 1.26;
+      }
+      .s2-body {
+        margin-top: 28px;
+        max-width: 500px;
+        font-size: 24px;
+        line-height: 1.8;
+      }
+      .s2-chips {
+        margin-top: 34px;
+        display: grid;
+        grid-template-columns: repeat(2, max-content);
+        gap: 14px;
+      }
+      .s2-window {
+        left: 660px;
+        top: 206px;
+        width: 1210px;
+      }
+      .s2-ring {
+        left: 366px;
+        top: 213px;
+        width: 400px;
+        height: 38px;
+        border-radius: 13px;
+      }
+      .s2-pulse {
+        left: 366px;
+        top: 213px;
+        width: 400px;
+        height: 38px;
+        border-radius: 13px;
+      }
+      .s2-pill {
+        position: absolute;
+        left: 1064px;
+        top: 136px;
+        z-index: 3;
+      }
+      .s2-caption {
+        position: absolute;
+        left: 660px;
+        top: 884px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 20px;
+        font-weight: 400;
+        color: var(--muted);
+        line-height: 28px;
+      }
+      .cap-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-bright);
+        box-shadow: 0 0 12px rgba(156, 125, 255, 0.8);
+        flex: none;
+      }
+
+      /* ---------- S3 code detail + preview ---------- */
+      #s3-glow {
+        left: 58%;
+        top: 50%;
+        width: 1740px;
+        height: 1040px;
+        margin: -520px 0 0 -870px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(119, 71, 255, 0.28), rgba(119, 71, 255, 0.08) 48%, rgba(119, 71, 255, 0) 74%);
+      }
+      #s3-dots {
+        opacity: 0.36;
+        -webkit-mask-image: radial-gradient(ellipse 58% 58% at 58% 48%, #000 0%, rgba(0, 0, 0, 0.3) 58%, transparent 100%);
+        mask-image: radial-gradient(ellipse 58% 58% at 58% 48%, #000 0%, rgba(0, 0, 0, 0.3) 58%, transparent 100%);
+      }
+      .s3-copy {
+        position: absolute;
+        left: 104px;
+        top: 236px;
+        width: 482px;
+      }
+      .s3-title {
+        margin-top: 24px;
+        font-size: 62px;
+        line-height: 1.24;
+      }
+      .s3-body {
+        margin-top: 26px;
+        width: 478px;
+        font-size: 23px;
+        line-height: 1.78;
+      }
+      .s3-file {
+        margin-top: 30px;
+        display: inline-block;
+        padding: 9px 16px;
+        border-radius: 11px;
+        background: rgba(28, 23, 48, 0.78);
+        border: 1px solid rgba(205, 189, 255, 0.22);
+        font-family: var(--mono);
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 22px;
+        color: var(--accent-soft);
+        white-space: nowrap;
+      }
+      .s3-tags {
+        margin-top: 14px;
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        line-height: 20px;
+        color: var(--faint);
+        white-space: nowrap;
+      }
+      .s3-preview-glow {
+        left: 880px;
+        top: 300px;
+        width: 940px;
+        height: 610px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(119, 71, 255, 0.4), rgba(119, 71, 255, 0) 72%);
+        z-index: 0;
+      }
+      .s3-code-window {
+        left: 606px;
+        top: 132px;
+        width: 1010px;
+        border-radius: 24px;
+        z-index: 1;
+      }
+      .s3-preview-card {
+        left: 884px;
+        top: 318px;
+        width: 920px;
+        border-radius: 24px;
+        z-index: 2;
+        box-shadow: 0 60px 150px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 120px rgba(119, 71, 255, 0.32);
+      }
+      .s3-pill-code {
+        position: absolute;
+        left: 606px;
+        top: 68px;
+        z-index: 3;
+      }
+      .s3-pill-preview {
+        position: absolute;
+        left: 900px;
+        top: 904px;
+        z-index: 3;
+      }
+
+      /* ---------- S4 favorites ---------- */
+      #s4-glow {
+        left: 54%;
+        top: 50%;
+        width: 1700px;
+        height: 1020px;
+        margin: -510px 0 0 -850px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(119, 71, 255, 0.28), rgba(119, 71, 255, 0.08) 48%, rgba(119, 71, 255, 0) 74%);
+      }
+      #s4-dots {
+        opacity: 0.36;
+        -webkit-mask-image: radial-gradient(ellipse 62% 60% at 56% 50%, #000 0%, rgba(0, 0, 0, 0.3) 58%, transparent 100%);
+        mask-image: radial-gradient(ellipse 62% 60% at 56% 50%, #000 0%, rgba(0, 0, 0, 0.3) 58%, transparent 100%);
+      }
+      .s4-copy {
+        position: absolute;
+        left: 108px;
+        top: 250px;
+        width: 520px;
+      }
+      .s4-title {
+        margin-top: 24px;
+        font-size: 68px;
+        line-height: 1.24;
+      }
+      .s4-body {
+        margin-top: 28px;
+        max-width: 500px;
+        font-size: 24px;
+        line-height: 1.8;
+      }
+      .s4-note {
+        margin-top: 36px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 20px;
+        color: var(--muted);
+        line-height: 28px;
+      }
+      .s4-note::before {
+        content: "";
+        width: 36px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent-bright);
+        flex: none;
+      }
+      .s4-panel {
+        left: 650px;
+        top: 214px;
+        width: 1190px;
+        border-radius: 22px;
+      }
+      .s4-ring {
+        left: 296px;
+        top: 236px;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+      }
+      .s4-pulse {
+        left: 296px;
+        top: 236px;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+      }
+      .s4-pill {
+        position: absolute;
+        left: 650px;
+        top: 842px;
+        z-index: 3;
+      }
+
+      /* ---------- S5 upload ---------- */
+      #s5-glow {
+        left: 56%;
+        top: 50%;
+        width: 1720px;
+        height: 1040px;
+        margin: -520px 0 0 -860px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(119, 71, 255, 0.28), rgba(119, 71, 255, 0.08) 48%, rgba(119, 71, 255, 0) 74%);
+      }
+      #s5-dots {
+        opacity: 0.36;
+        -webkit-mask-image: radial-gradient(ellipse 64% 60% at 58% 50%, #000 0%, rgba(0, 0, 0, 0.3) 58%, transparent 100%);
+        mask-image: radial-gradient(ellipse 64% 60% at 58% 50%, #000 0%, rgba(0, 0, 0, 0.3) 58%, transparent 100%);
+      }
+      .s5-copy {
+        position: absolute;
+        left: 108px;
+        top: 246px;
+        width: 500px;
+      }
+      .s5-title {
+        margin-top: 24px;
+        font-size: 60px;
+        line-height: 1.26;
+      }
+      .s5-body {
+        margin-top: 28px;
+        max-width: 470px;
+        font-size: 24px;
+        line-height: 1.8;
+      }
+      .s5-window {
+        left: 640px;
+        top: 176px;
+        width: 1240px;
+        border-radius: 22px;
+      }
+      .s5-ring {
+        left: 377px;
+        top: 388px;
+        width: 344px;
+        height: 210px;
+        border-radius: 16px;
+      }
+      .s5-pulse {
+        left: 377px;
+        top: 388px;
+        width: 344px;
+        height: 210px;
+        border-radius: 16px;
+      }
+      .s5-pill-1 {
+        position: absolute;
+        left: 644px;
+        top: 110px;
+        z-index: 3;
+      }
+      .s5-pill-2 {
+        position: absolute;
+        left: 644px;
+        top: 868px;
+        z-index: 3;
+      }
+
+      /* ---------- S6 appearance ---------- */
+      #s6-glow {
+        left: 62%;
+        top: 52%;
+        width: 1720px;
+        height: 1040px;
+        margin: -520px 0 0 -860px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(119, 71, 255, 0.26), rgba(119, 71, 255, 0.08) 48%, rgba(119, 71, 255, 0) 74%);
+      }
+      #s6-dots {
+        opacity: 0.36;
+        -webkit-mask-image: radial-gradient(ellipse 64% 60% at 60% 52%, #000 0%, rgba(0, 0, 0, 0.3) 58%, transparent 100%);
+        mask-image: radial-gradient(ellipse 64% 60% at 60% 52%, #000 0%, rgba(0, 0, 0, 0.3) 58%, transparent 100%);
+      }
+      .s6-copy {
+        position: absolute;
+        left: 108px;
+        top: 92px;
+        width: 540px;
+      }
+      .s6-title {
+        margin-top: 24px;
+        font-size: 66px;
+        line-height: 1.24;
+      }
+      .s6-body {
+        margin-top: 26px;
+        max-width: 490px;
+        font-size: 24px;
+        line-height: 1.78;
+      }
+      .s6-chips {
+        margin-top: 30px;
+        display: flex;
+        gap: 12px;
+      }
+      .s6-chips .chip {
+        font-size: 20px;
+        padding: 10px 19px;
+      }
+      .s6-panel {
+        position: absolute;
+        left: 1100px;
+        top: 92px;
+        width: 760px;
+        z-index: 4;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid rgba(245, 241, 255, 0.2);
+        background: #fcfcfc;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 60px rgba(119, 71, 255, 0.18);
+      }
+      .s6-panel img {
+        width: 100%;
+        height: auto;
+      }
+      .s6-ring {
+        left: 128px;
+        top: 73px;
+        width: 46px;
+        height: 39px;
+        border-radius: 11px;
+      }
+      .s6-pulse {
+        left: 128px;
+        top: 73px;
+        width: 46px;
+        height: 39px;
+        border-radius: 11px;
+      }
+      .s6-panel-cap {
+        position: absolute;
+        left: 1100px;
+        top: 228px;
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        line-height: 20px;
+        color: var(--faint);
+        white-space: nowrap;
+      }
+      .s6-dark-glow {
+        left: 960px;
+        top: 392px;
+        width: 960px;
+        height: 610px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(119, 71, 255, 0.36), rgba(119, 71, 255, 0) 72%);
+        z-index: 0;
+      }
+      .s6-light {
+        left: 690px;
+        top: 360px;
+        width: 760px;
+        z-index: 1;
+      }
+      .s6-dark {
+        left: 1030px;
+        top: 462px;
+        width: 840px;
+        z-index: 2;
+        box-shadow: 0 56px 140px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 110px rgba(119, 71, 255, 0.3);
+      }
+      .s6-tag {
+        position: absolute;
+        z-index: 5;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 36px;
+        padding: 0 16px;
+        border-radius: 999px;
+        background: rgba(28, 23, 48, 0.9);
+        border: 1px solid rgba(205, 189, 255, 0.24);
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        line-height: 1;
+        color: var(--accent-soft);
+        white-space: nowrap;
+      }
+      .s6-tag i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-bright);
+        flex: none;
+      }
+      .s6-tag-light {
+        left: 690px;
+        top: 316px;
+      }
+      .s6-tag-dark {
+        left: 1712px;
+        top: 418px;
+        color: var(--ink);
+      }
+      .s6-tag-dark i {
+        background: #35ccb5;
+      }
+
+      /* ---------- S7 local storage ---------- */
+      #s7-glow {
+        left: 50%;
+        top: 50%;
+        width: 1760px;
+        height: 1040px;
+        margin: -520px 0 0 -880px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(119, 71, 255, 0.26), rgba(119, 71, 255, 0.08) 48%, rgba(119, 71, 255, 0) 74%);
+      }
+      #s7-dots {
+        opacity: 0.36;
+        -webkit-mask-image: radial-gradient(ellipse 64% 58% at 50% 48%, #000 0%, rgba(0, 0, 0, 0.3) 58%, transparent 100%);
+        mask-image: radial-gradient(ellipse 64% 58% at 50% 48%, #000 0%, rgba(0, 0, 0, 0.3) 58%, transparent 100%);
+      }
+      .s7-copy {
+        position: absolute;
+        left: 116px;
+        top: 68px;
+        width: 1500px;
+      }
+      .s7-title {
+        margin-top: 18px;
+        font-size: 70px;
+        line-height: 1.24;
+        letter-spacing: 0;
+      }
+      .s7-body {
+        margin-top: 16px;
+        max-width: 1420px;
+        font-size: 24px;
+        line-height: 1.75;
+      }
+      .s7-card {
+        left: 240px;
+        top: 338px;
+        width: 1440px;
+        border-radius: 22px;
+        z-index: 1;
+        box-shadow: 0 50px 130px rgba(0, 0, 0, 0.66), 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 120px rgba(119, 71, 255, 0.22);
+      }
+      .s7-ring-a {
+        left: 38px;
+        top: 97px;
+        width: 669px;
+        height: 218px;
+        border-radius: 20px;
+        border-color: #9c7dff;
+        box-shadow: 0 0 0 4px rgba(156, 125, 255, 0.22), 0 0 26px rgba(156, 125, 255, 0.65);
+      }
+      .s7-pulse-a {
+        left: 38px;
+        top: 97px;
+        width: 669px;
+        height: 218px;
+        border-radius: 20px;
+        border-color: rgba(156, 125, 255, 0.95);
+      }
+      .s7-ring-b {
+        left: 724px;
+        top: 97px;
+        width: 678px;
+        height: 218px;
+        border-radius: 20px;
+        border-color: #35ccb5;
+        box-shadow: 0 0 0 4px rgba(53, 204, 181, 0.2), 0 0 26px rgba(53, 204, 181, 0.55);
+      }
+      .s7-pulse-b {
+        left: 724px;
+        top: 97px;
+        width: 678px;
+        height: 218px;
+        border-radius: 20px;
+        border-color: rgba(53, 204, 181, 0.95);
+      }
+      .s7-chip {
+        position: absolute;
+        top: 842px;
+        height: 52px;
+        padding: 0 24px;
+        font-size: 22px;
+        gap: 12px;
+        z-index: 3;
+      }
+      .s7-chip-a {
+        left: 278px;
+      }
+      .s7-chip-b {
+        left: 964px;
+      }
+      .s7-badge-wrap {
+        position: absolute;
+        left: 0;
+        top: 922px;
+        width: 1920px;
+        display: flex;
+        justify-content: center;
+        z-index: 3;
+      }
+      .s7-badge {
+        height: 52px;
+        padding: 0 28px;
+        font-size: 22px;
+        background: rgba(34, 27, 58, 0.92);
+        border-color: rgba(205, 189, 255, 0.38);
+      }
+
+      /* ---------- S8 closing ---------- */
+      #s8-glow {
+        left: 50%;
+        top: 42%;
+        width: 1700px;
+        height: 1040px;
+        margin: -520px 0 0 -850px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(119, 71, 255, 0.34), rgba(119, 71, 255, 0.1) 46%, rgba(119, 71, 255, 0) 74%);
+      }
+      #s8-sheen {
+        left: 50%;
+        top: 56%;
+        width: 1250px;
+        height: 460px;
+        margin: -230px 0 0 -625px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(160, 124, 255, 0.28), rgba(160, 124, 255, 0) 72%);
+      }
+      .s8-orbit {
+        position: absolute;
+        border-radius: 50%;
+        border: 1px solid rgba(205, 189, 255, 0.13);
+        pointer-events: none;
+      }
+      .s8-orbit i {
+        position: absolute;
+        left: 50%;
+        top: -4px;
+        width: 8px;
+        height: 8px;
+        margin-left: -4px;
+        border-radius: 50%;
+        background: var(--accent-bright);
+        box-shadow: 0 0 14px rgba(156, 125, 255, 0.9);
+      }
+      .s8-orbit-a {
+        left: 630px;
+        top: 130px;
+        width: 660px;
+        height: 660px;
+      }
+      .s8-orbit-b {
+        left: 490px;
+        top: -10px;
+        width: 940px;
+        height: 940px;
+        border-color: rgba(205, 189, 255, 0.09);
+      }
+      .s8-orbit-b i {
+        left: 20%;
+        top: 8%;
+        margin-left: 0;
+        background: #35ccb5;
+        box-shadow: 0 0 14px rgba(53, 204, 181, 0.9);
+      }
+      .s8-stage {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        z-index: 2;
+      }
+      .s8-logo-wrap {
+        position: relative;
+        width: 138px;
+        height: 138px;
+      }
+      .s8-halo {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 660px;
+        height: 660px;
+        margin: -330px 0 0 -330px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(140, 96, 255, 0.48), rgba(124, 80, 255, 0.1) 52%, rgba(124, 80, 255, 0) 74%);
+        pointer-events: none;
+      }
+      .s8-logo-wrap img {
+        position: relative;
+        width: 138px;
+        height: 138px;
+        border-radius: 32px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(245, 241, 255, 0.14);
+      }
+      .s8-wordmark {
+        margin-top: 26px;
+        font-family: var(--sans);
+        font-weight: 900;
+        font-size: 84px;
+        line-height: 1;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+      }
+      .s8-tagline {
+        margin-top: 18px;
+        font-family: var(--serif);
+        font-weight: 900;
+        font-size: 68px;
+        line-height: 1.28;
+        color: #d9c9ff;
+        letter-spacing: 0.005em;
+        white-space: nowrap;
+      }
+      .s8-hairline {
+        margin-top: 32px;
+        width: 560px;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(205, 189, 255, 0) 0%, rgba(205, 189, 255, 0.42) 50%, rgba(205, 189, 255, 0) 100%);
+        transform-origin: 50% 50%;
+      }
+      .s8-badges {
+        margin-top: 26px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .s8-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 44px;
+        padding: 0 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(245, 241, 255, 0.14);
+        background: rgba(28, 23, 48, 0.6);
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        line-height: 1;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .s8-badge b {
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .s8-sub {
+        margin-top: 24px;
+        font-size: 22px;
+        font-weight: 400;
+        color: var(--muted);
+        line-height: 32px;
+      }
+      .s8-sub span {
+        margin: 0 12px;
+        color: var(--faint);
+      }
+      #s8-caption {
+        position: absolute;
+        left: 0;
+        top: 1000px;
+        width: 1920px;
+        text-align: center;
+        font-family: var(--mono);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.3em;
+        line-height: 20px;
+        color: var(--faint);
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="62" data-width="1920" data-height="1080">
+      <!-- ================= S1 · HOOK ================= -->
+      <section class="scene" id="s1">
+        <div class="glow" id="s1-glow" data-layout-ignore></div>
+        <div class="dots" id="s1-dots" data-layout-ignore></div>
+        <div class="s1-stage">
+          <div class="s1-logo-wrap" id="s1-logo">
+            <div class="s1-halo" data-layout-ignore></div>
+            <img src="assets/img/logo.png" alt="SasCodeHub 应用图标" />
+          </div>
+          <div class="eyebrow s1-eyebrow" id="s1-eyebrow">LOCAL-FIRST SAS WORKSPACE</div>
+          <h1 class="s1-title">
+            <span class="s1-line" id="s1-line1">每一段 SAS 代码，</span>
+            <span class="s1-line" id="s1-line2">都值得被好好保存。</span>
+          </h1>
+          <div class="s1-brandrow" id="s1-brandrow">
+            <span class="s1-dash"></span>
+            <span class="s1-name">SasCodeHub</span>
+            <span class="s1-sep"></span>
+            <span class="s1-sub">本地优先的 SAS 代码与输出图表仓库</span>
+          </div>
+        </div>
+        <div id="s1-meta">PROC SQL&nbsp;&nbsp;/&nbsp;&nbsp;ODS GRAPHICS&nbsp;&nbsp;/&nbsp;&nbsp;LOCAL SQLITE&nbsp;&nbsp;/&nbsp;&nbsp;AVALONIA 12</div>
+      </section>
+
+      <!-- ================= S2 · CODE LIBRARY ================= -->
+      <section class="scene" id="s2">
+        <div class="glow" id="s2-glow" data-layout-ignore></div>
+        <div class="dots" id="s2-dots" data-layout-ignore></div>
+        <div class="s2-copy">
+          <div class="eyebrow" id="s2-eyebrow">01 — CODE LIBRARY</div>
+          <h2 class="s-title s2-title">
+            <span class="line" id="s2-title1">所有 SAS 程序，</span>
+            <span class="line" id="s2-title2">收进一个仓库。</span>
+          </h2>
+          <p class="body s2-body" id="s2-body"><span class="bl">程序源码、输出图表与标签分类，</span><span class="bl">都收在同一个代码仓库；</span><span class="bl">关键词搜索与我的收藏，常用程序触手可及。</span></p>
+          <div class="s2-chips">
+            <div class="chip" id="s2-chip1"><i style="background: #9c7dff"></i>程序源码</div>
+            <div class="chip" id="s2-chip2"><i style="background: #23b39c"></i>输出图表</div>
+            <div class="chip" id="s2-chip3"><i style="background: #f0a83a"></i>标签分类</div>
+            <div class="chip" id="s2-chip4"><i style="background: #e4544a"></i>我的收藏</div>
+          </div>
+        </div>
+        <div class="pill s2-pill" id="s2-pill">
+          <span class="pill-ico">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.8-3.8" />
+            </svg>
+          </span>
+          关键词搜索 · 即时过滤
+        </div>
+        <div class="window s2-window" id="s2-window">
+          <img src="assets/screens/use/library_light.png" alt="SasCodeHub 代码仓库界面：卡片列表、关键词搜索与标签筛选" />
+          <div class="ring s2-ring" id="s2-ring" data-layout-ignore></div>
+          <div class="ring-pulse s2-pulse" id="s2-pulse" data-layout-ignore></div>
+        </div>
+        <div class="s2-caption" id="s2-caption"><span class="cap-dot"></span>真实应用界面 · 代码仓库 · 6 条示例记录</div>
+      </section>
+
+      <!-- ================= S3 · CODE DETAIL + PREVIEW ================= -->
+      <section class="scene" id="s3">
+        <div class="glow" id="s3-glow" data-layout-ignore></div>
+        <div class="dots" id="s3-dots" data-layout-ignore></div>
+        <div class="s3-copy">
+          <div class="eyebrow" id="s3-eyebrow">02 — CODE DETAIL</div>
+          <h2 class="s-title s3-title">
+            <span class="line" id="s3-title1">语法高亮，</span>
+            <span class="line" id="s3-title2">代码一目了然。</span>
+          </h2>
+          <p class="body s3-body" id="s3-body"><span class="bl">详情页保留完整 SAS 程序与摘要说明；</span><span class="bl">关键字、过程步、注释与字符串清晰分色，</span><span class="bl">长代码也能轻松阅读。</span></p>
+          <div id="s3-file-row"><span class="s3-file" id="s3-file">km_survival_curves.sas</span></div>
+          <div class="s3-tags" id="s3-tags">SAS 9.4 · PROC LIFETEST · ODS GRAPHICS</div>
+        </div>
+        <div class="glow s3-preview-glow" id="s3-preview-glow" data-layout-ignore></div>
+        <div class="window s3-code-window" id="s3-code-window">
+          <img src="assets/img/detail_code.png" alt="SasCodeHub 详情页中的 SAS 代码语法高亮" />
+        </div>
+        <div class="window s3-preview-card" id="s3-preview-card">
+          <img src="assets/img/preview_chart.png" alt="输出图表放大预览：Kaplan-Meier 总生存期曲线与风险表" />
+        </div>
+        <div class="pill s3-pill-code" id="s3-pill-code">
+          <span class="pill-ico">&lt;/&gt;</span>
+          SAS 语法高亮 · 关键字 / 过程步 / 注释 / 字符串分色
+        </div>
+        <div class="pill s3-pill-preview" id="s3-pill-preview">
+          <span class="pill-ico teal">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6" />
+            </svg>
+          </span>
+          点击输出图表 · 放大查看曲线与风险表
+        </div>
+      </section>
+
+      <!-- ================= S4 · FAVORITES ================= -->
+      <section class="scene" id="s4">
+        <div class="glow" id="s4-glow" data-layout-ignore></div>
+        <div class="dots" id="s4-dots" data-layout-ignore></div>
+        <div class="s4-copy">
+          <div class="eyebrow" id="s4-eyebrow">03 — FAVORITES</div>
+          <h2 class="s-title s4-title">
+            <span class="line" id="s4-title1">常用程序，</span>
+            <span class="line" id="s4-title2">一键收藏。</span>
+          </h2>
+          <p class="body s4-body" id="s4-body"><span class="bl">点亮卡片上的星标，即可加入「我的收藏」；</span><span class="bl">常用 SAS 程序集中排列，随时取用。</span></p>
+          <div class="s4-note" id="s4-note">4 篇已收藏 · 按最近更新排序</div>
+        </div>
+        <div class="window s4-panel" id="s4-panel">
+          <img src="assets/img/favorites_panel.png" alt="SasCodeHub 我的收藏页面：三张已收藏的 SAS 代码卡片与星标" />
+          <div class="ring s4-ring" id="s4-ring" data-layout-ignore></div>
+          <div class="ring-pulse s4-pulse" id="s4-pulse" data-layout-ignore></div>
+        </div>
+        <div class="pill s4-pill" id="s4-pill">
+          <span class="pill-ico gold">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.7 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9L12 2.5z" />
+            </svg>
+          </span>
+          一键收藏 · 随时取用
+        </div>
+      </section>
+
+      <!-- ================= S5 · UPLOAD ================= -->
+      <section class="scene" id="s5">
+        <div class="glow" id="s5-glow" data-layout-ignore></div>
+        <div class="dots" id="s5-dots" data-layout-ignore></div>
+        <div class="s5-copy">
+          <div class="eyebrow" id="s5-eyebrow">04 — UPLOAD</div>
+          <h2 class="s-title s5-title">
+            <span class="line" id="s5-title1">粘贴即高亮，</span>
+            <span class="line" id="s5-title2">表单校验更省心。</span>
+          </h2>
+          <p class="body s5-body" id="s5-body"><span class="bl">标题、标签、摘要与 SAS 代码一处填完；</span><span class="bl">源码粘贴即高亮，发布前逐项校验</span><span class="bl">标题、摘要、代码与输出图片。</span></p>
+        </div>
+        <div class="pill s5-pill-1" id="s5-pill1">
+          <span class="pill-ico">&lt;/&gt;</span>
+          SAS 编辑器 · 粘贴即实时语法高亮
+        </div>
+        <div class="window s5-window" id="s5-window">
+          <img src="assets/screens/use/upload_light.png" alt="SasCodeHub 上传代码界面：标题、标签、摘要、SAS 代码编辑器与输出图片" />
+          <div class="ring s5-ring" id="s5-ring" data-layout-ignore></div>
+          <div class="ring-pulse s5-pulse" id="s5-pulse" data-layout-ignore></div>
+        </div>
+        <div class="pill s5-pill-2" id="s5-pill2">
+          <span class="pill-ico teal">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 12.5l5 5L19.5 7" />
+            </svg>
+          </span>
+          表单校验 · 标题 / 摘要 / 代码 / 输出图片
+        </div>
+      </section>
+
+      <!-- ================= S6 · APPEARANCE ================= -->
+      <section class="scene" id="s6">
+        <div class="glow" id="s6-glow" data-layout-ignore></div>
+        <div class="dots" id="s6-dots" data-layout-ignore></div>
+        <div class="s6-copy">
+          <div class="eyebrow" id="s6-eyebrow">05 — APPEARANCE</div>
+          <h2 class="s-title s6-title">
+            <span class="line" id="s6-title1">浅色与深色，</span>
+            <span class="line" id="s6-title2">随心切换。</span>
+          </h2>
+          <p class="body s6-body" id="s6-body"><span class="bl">浅色、深色或跟随系统；</span><span class="bl">顶栏开关随时切换，选择会自动保存。</span></p>
+          <div class="s6-chips" id="s6-chips">
+            <span class="chip"><i style="background: #f0a83a"></i>跟随系统</span>
+            <span class="chip"><i style="background: #e8dcff"></i>浅色</span>
+            <span class="chip"><i style="background: #35ccb5"></i>深色</span>
+          </div>
+        </div>
+        <div class="s6-panel" id="s6-panel">
+          <img src="assets/img/settings_appearance.png" alt="SasCodeHub 设置中的外观面板：跟随系统、浅色、深色与强调色" />
+          <div class="ring s6-ring" id="s6-ring" data-layout-ignore></div>
+          <div class="ring-pulse s6-pulse" id="s6-pulse" data-layout-ignore></div>
+        </div>
+        <div class="s6-panel-cap" id="s6-cap">真实设置界面 · 外观模式与强调色</div>
+        <div class="glow s6-dark-glow" id="s6-dark-glow" data-layout-ignore></div>
+        <div class="window s6-light" id="s6-light">
+          <img src="assets/screens/use/library_light.png" alt="SasCodeHub 代码仓库浅色主题" />
+        </div>
+        <div class="window window-dark s6-dark" id="s6-dark">
+          <img src="assets/screens/use/library_dark.png" alt="SasCodeHub 代码仓库深色主题" />
+        </div>
+        <div class="s6-tag s6-tag-light" id="s6-tag-light"><i></i>LIGHT · 浅色</div>
+        <div class="s6-tag s6-tag-dark" id="s6-tag-dark"><i></i>DARK · 深色</div>
+      </section>
+
+      <!-- ================= S7 · LOCAL STORAGE ================= -->
+      <section class="scene" id="s7">
+        <div class="glow" id="s7-glow" data-layout-ignore></div>
+        <div class="dots" id="s7-dots" data-layout-ignore></div>
+        <div class="s7-copy">
+          <div class="eyebrow" id="s7-eyebrow">06 — LOCAL STORAGE</div>
+          <h2 class="s-title s7-title" id="s7-title">数据，只存在你的电脑里。</h2>
+          <p class="body s7-body" id="s7-body">目录库负责目录、标签与搜索；文档库负责完整代码文档和输出图片，两个 SQLite 数据库通过同一个代码 ID 关联。</p>
+        </div>
+        <div class="window window-dark s7-card" id="s7-card">
+          <img src="assets/img/settings_db.png" alt="SasCodeHub 设置中的数据库与存储面板：SQLite 目录库与 SQLite 文档库" />
+          <div class="ring s7-ring-a" id="s7-ring-a" data-layout-ignore></div>
+          <div class="ring-pulse s7-pulse-a" id="s7-pulse-a" data-layout-ignore></div>
+          <div class="ring s7-ring-b" id="s7-ring-b" data-layout-ignore></div>
+          <div class="ring-pulse s7-pulse-b" id="s7-pulse-b" data-layout-ignore></div>
+        </div>
+        <div class="pill s7-chip s7-chip-a" id="s7-chip-a">
+          <span class="cap-dot" style="background: #9c7dff; box-shadow: none"></span>
+          SQLite 目录库 · 目录 / 标签 / 搜索
+        </div>
+        <div class="pill s7-chip s7-chip-b" id="s7-chip-b">
+          <span class="cap-dot" style="background: #35ccb5; box-shadow: none"></span>
+          SQLite 文档库 · 源码 / 输出图片
+        </div>
+        <div class="s7-badge-wrap">
+          <div class="pill s7-badge" id="s7-badge">
+            <span class="pill-ico">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="10" width="16" height="11" rx="3" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+            </span>
+            仅本地存储 · 数据只在本机
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= S8 · CLOSING ================= -->
+      <section class="scene" id="s8">
+        <div class="glow" id="s8-glow" data-layout-ignore></div>
+        <div class="glow" id="s8-sheen" data-layout-ignore></div>
+        <div class="s8-orbit s8-orbit-b" id="s8-orbit-b" data-layout-ignore><i></i></div>
+        <div class="s8-orbit s8-orbit-a" id="s8-orbit-a" data-layout-ignore><i></i></div>
+        <div class="s8-stage" id="s8-stage">
+          <div class="s8-logo-wrap" id="s8-logo">
+            <div class="s8-halo" data-layout-ignore></div>
+            <img src="assets/img/logo.png" alt="SasCodeHub 应用图标" />
+          </div>
+          <div class="s8-wordmark" id="s8-wordmark">SasCodeHub</div>
+          <div class="s8-tagline" id="s8-tagline">让 SAS 代码与图表，井然有序。</div>
+          <div class="s8-hairline" id="s8-hairline"></div>
+          <div class="s8-badges" id="s8-badges">
+            <span class="s8-badge"><b>AVALONIA</b> 12.2.1</span>
+            <span class="s8-badge"><b>.NET</b> 11</span>
+            <span class="s8-badge"><b>TKCODE.ARC</b> 1.3.5</span>
+            <span class="s8-badge"><b>SQLITE</b> 目录库 + 文档库</span>
+          </div>
+          <div class="s8-sub" id="s8-sub">本地优先的 SAS 代码与输出图表仓库<span>·</span>Windows 桌面应用</div>
+        </div>
+        <div id="s8-caption">SASCODEHUB · PRODUCT FILM · 2026</div>
+      </section>
+
+      <!-- ================= PERSISTENT HUD ================= -->
+      <div id="hud" data-layout-ignore>
+        <div id="hud-brand">
+          <img src="assets/img/logo.png" alt="" />
+          <span>SasCodeHub</span>
+        </div>
+        <div id="hud-right">PRODUCT FILM / 2026</div>
+        <div id="hud-track"><div id="hud-fill"></div></div>
+      </div>
+
+      <audio id="mix" src="assets/audio/mix.wav" data-start="0" data-duration="62" data-track-index="0" data-volume="1" preload="auto"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      /* ---------------- persistent HUD ---------------- */
+      tl.from("#hud-brand", { y: -16, duration: 0.6, ease: "power2.out" }, 0);
+      tl.from("#hud-right", { opacity: 0, y: -16, duration: 0.6, ease: "power2.out" }, 0.32);
+      tl.from("#hud-track", { opacity: 0, duration: 0.5, ease: "power1.out" }, 0.1);
+      tl.fromTo("#hud-fill", { scaleX: 0 }, { scaleX: 1, duration: 62, ease: "none" }, 0);
+
+      /* ---------------- S1 · hook (0 – 6.35) ---------------- */
+      tl.from("#s1-glow", { opacity: 0.45, scale: 0.72, duration: 1.6, ease: "sine.out" }, 0);
+      tl.from("#s1-dots", { scale: 1.06, duration: 1.4, ease: "power1.out" }, 0.05);
+      tl.from("#s1-logo", { scale: 0.62, y: 20, duration: 1.05, ease: "back.out(1.5)" }, 0);
+      tl.from("#s1-eyebrow", { opacity: 0, y: 24, duration: 0.6, ease: "power3.out" }, 0.3);
+      tl.from("#s1-line1", { opacity: 0, y: 76, duration: 1.0, ease: "expo.out" }, 0.4);
+      tl.from("#s1-line2", { opacity: 0, y: 76, duration: 1.0, ease: "expo.out" }, 0.56);
+      tl.from("#s1-brandrow", { opacity: 0, y: 30, duration: 0.7, ease: "power2.out" }, 0.94);
+      tl.from("#s1-meta", { opacity: 0, y: 16, duration: 0.55, ease: "power2.out" }, 1.2);
+      tl.to("#s1-glow", { scale: 1.08, duration: 2.1, ease: "sine.inOut", yoyo: true, repeat: 1 }, 1.7);
+      tl.to("#s1-dots", { y: -14, duration: 2.15, ease: "sine.inOut", yoyo: true, repeat: 1 }, 1.8);
+      tl.to("#s1-logo", { y: -9, duration: 2.0, ease: "sine.inOut", yoyo: true, repeat: 1 }, 1.95);
+
+      /* ---------------- T1 · 6.35 blur crossfade → S2 ---------------- */
+      tl.to("#s1", { opacity: 0, filter: "blur(14px)", scale: 1.04, duration: 0.55, ease: "power2.inOut" }, 6.35);
+      tl.fromTo(
+        "#s2",
+        { opacity: 0, filter: "blur(14px)", scale: 0.965 },
+        { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.62, ease: "power2.out" },
+        6.42
+      );
+
+      /* ---------------- S2 · code library (6.42 – 18.3) ---------------- */
+      tl.from("#s2-glow", { opacity: 0, scale: 0.86, duration: 1.2, ease: "sine.out" }, 6.48);
+      tl.from("#s2-eyebrow", { opacity: 0, x: -28, duration: 0.6, ease: "power3.out" }, 6.62);
+      tl.from("#s2-window", { opacity: 0, y: 64, scale: 0.95, duration: 1.0, ease: "power3.out" }, 6.72);
+      tl.from("#s2-title1", { opacity: 0, y: 46, duration: 0.75, ease: "expo.out" }, 6.74);
+      tl.from("#s2-title2", { opacity: 0, y: 46, duration: 0.75, ease: "expo.out" }, 6.86);
+      tl.from("#s2-body", { opacity: 0, y: 24, duration: 0.6, ease: "power2.out" }, 7.08);
+      tl.from("#s2-caption", { opacity: 0, y: 16, duration: 0.55, ease: "power2.out" }, 7.35);
+      tl.from("#s2-chip1", { opacity: 0, x: -18, duration: 0.55, ease: "back.out(2)" }, 9.12);
+      tl.from("#s2-chip2", { opacity: 0, y: 16, duration: 0.55, ease: "power3.out" }, 10.5);
+      tl.from("#s2-chip3", { opacity: 0, x: -18, duration: 0.55, ease: "power2.out" }, 11.5);
+      tl.from("#s2-chip4", { opacity: 0, y: 16, duration: 0.55, ease: "back.out(1.8)" }, 11.68);
+      tl.from("#s2-pill", { opacity: 0, y: 14, scale: 0.86, duration: 0.5, ease: "back.out(2)" }, 14.5);
+      tl.from("#s2-ring", { opacity: 0, scale: 0.9, duration: 0.45, ease: "power3.out" }, 14.56);
+      tl.set("#s2-pulse", { opacity: 0.85, scale: 1 }, 14.62);
+      tl.to("#s2-pulse", { opacity: 0, scale: 1.035, duration: 0.9, ease: "power2.out" }, 14.62);
+      tl.to("#s2-ring", { scale: 1.018, duration: 1.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, 15.1);
+      tl.to("#s2-window", { y: -8, duration: 2.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, 8.0);
+      tl.to("#s2-window", { y: -6, duration: 1.65, ease: "sine.inOut", yoyo: true, repeat: 1 }, 14.6);
+      tl.to("#s2-glow", { scale: 1.08, x: -22, duration: 4.8, ease: "sine.inOut", yoyo: true, repeat: 1 }, 7.9);
+      tl.to("#s2-dots", { y: 18, duration: 4.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 8.4);
+
+      /* ---------------- T2 · 18.3 push slide → S3 ---------------- */
+      tl.to("#s2", { x: -1920, duration: 0.55, ease: "power3.inOut" }, 18.3);
+      tl.fromTo("#s3", { x: 1920, opacity: 1 }, { x: 0, duration: 0.55, ease: "power3.inOut" }, 18.3);
+      tl.set("#s2", { opacity: 0 }, 18.88);
+
+      /* ---------------- S3 · code detail + preview (18.3 – 27.6) ---------------- */
+      tl.from("#s3-glow", { opacity: 0, scale: 0.86, duration: 1.2, ease: "sine.out" }, 18.5);
+      tl.from("#s3-dots", { opacity: 0, duration: 1.0, ease: "power1.out" }, 18.6);
+      tl.from("#s3-code-window", { opacity: 0, y: 46, scale: 0.96, duration: 0.85, ease: "expo.out" }, 18.92);
+      tl.from("#s3-eyebrow", { opacity: 0, x: -26, duration: 0.6, ease: "power3.out" }, 18.94);
+      tl.from("#s3-title1", { opacity: 0, y: 42, duration: 0.72, ease: "expo.out" }, 19.06);
+      tl.from("#s3-title2", { opacity: 0, y: 42, duration: 0.72, ease: "expo.out" }, 19.18);
+      tl.from("#s3-body", { opacity: 0, y: 22, duration: 0.6, ease: "power2.out" }, 19.4);
+      tl.from("#s3-file", { opacity: 0, y: 16, duration: 0.5, ease: "back.out(1.8)" }, 19.62);
+      tl.from("#s3-tags", { opacity: 0, y: 12, duration: 0.5, ease: "power2.out" }, 19.76);
+      tl.from("#s3-pill-code", { opacity: 0, y: 12, scale: 0.88, duration: 0.5, ease: "back.out(2)" }, 20.5);
+      tl.to("#s3-glow", { scale: 1.07, duration: 3.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 20.0);
+      tl.to("#s3-dots", { y: 14, duration: 3.0, ease: "sine.inOut", yoyo: true, repeat: 1 }, 20.2);
+      tl.to("#s3-code-window", { x: -6, y: -8, scale: 0.97, filter: "brightness(0.72)", duration: 0.65, ease: "power3.inOut" }, 23.72);
+      tl.from("#s3-preview-card", { opacity: 0, scale: 0.72, y: 70, duration: 0.62, ease: "back.out(1.6)" }, 23.82);
+      tl.from("#s3-preview-glow", { opacity: 0, scale: 0.78, duration: 0.7, ease: "sine.out" }, 23.82);
+      tl.to("#s3-preview-card", { y: -6, duration: 1.35, ease: "sine.inOut", yoyo: true, repeat: 1 }, 24.65);
+      tl.from("#s3-pill-preview", { opacity: 0, y: 14, scale: 0.86, duration: 0.5, ease: "back.out(2)" }, 24.72);
+
+      /* ---------------- T3 · 27.6 zoom-out reveal → S4 ---------------- */
+      tl.set("#s3", { zIndex: 10, transformOrigin: "50% 50%" }, 27.6);
+      tl.set("#s4", { opacity: 1, zIndex: 1 }, 27.6);
+      tl.to("#s3", { scale: 0.3, opacity: 0, filter: "blur(6px)", duration: 0.55, ease: "power3.in" }, 27.6);
+      tl.fromTo("#s4", { scale: 1.05 }, { scale: 1, duration: 0.95, ease: "power2.out" }, 27.6);
+      tl.set("#s3", { zIndex: "auto" }, 28.2);
+      tl.set("#s4", { zIndex: "auto" }, 28.2);
+
+      /* ---------------- S4 · favorites (27.6 – 32.45) ---------------- */
+      tl.from("#s4-glow", { opacity: 0, scale: 0.88, duration: 1.2, ease: "sine.out" }, 27.62);
+      tl.from("#s4-dots", { opacity: 0, duration: 1.0, ease: "power1.out" }, 27.68);
+      tl.from("#s4-eyebrow", { opacity: 0, x: -26, duration: 0.6, ease: "power3.out" }, 27.92);
+      tl.from("#s4-panel", { opacity: 0, y: 48, scale: 0.95, duration: 0.9, ease: "power3.out" }, 27.96);
+      tl.from("#s4-title1", { opacity: 0, y: 44, duration: 0.72, ease: "expo.out" }, 28.02);
+      tl.from("#s4-title2", { opacity: 0, y: 44, duration: 0.72, ease: "expo.out" }, 28.14);
+      tl.from("#s4-body", { opacity: 0, y: 22, duration: 0.6, ease: "power2.out" }, 28.38);
+      tl.from("#s4-note", { opacity: 0, y: 14, duration: 0.55, ease: "power2.out" }, 28.62);
+      tl.from("#s4-ring", { opacity: 0, scale: 0.6, duration: 0.5, ease: "back.out(2.2)" }, 29.86);
+      tl.set("#s4-pulse", { opacity: 0.85, scale: 1 }, 29.92);
+      tl.to("#s4-pulse", { opacity: 0, scale: 1.42, duration: 0.85, ease: "power2.out" }, 29.92);
+      tl.from("#s4-pill", { opacity: 0, y: 14, scale: 0.86, duration: 0.5, ease: "back.out(2)" }, 30.02);
+      tl.to("#s4-panel", { y: -7, duration: 1.15, ease: "sine.inOut", yoyo: true, repeat: 1 }, 30.08);
+      tl.to("#s4-glow", { scale: 1.08, duration: 1.75, ease: "sine.inOut", yoyo: true, repeat: 1 }, 28.9);
+      tl.to("#s4-dots", { y: 12, duration: 1.8, ease: "sine.inOut", yoyo: true, repeat: 1 }, 29.0);
+
+      /* ---------------- T4 · 32.45 blur crossfade → S5 ---------------- */
+      tl.to("#s4", { opacity: 0, filter: "blur(14px)", scale: 1.04, duration: 0.52, ease: "power2.inOut" }, 32.45);
+      tl.fromTo(
+        "#s5",
+        { opacity: 0, filter: "blur(14px)", scale: 0.965 },
+        { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.62, ease: "power2.out" },
+        32.52
+      );
+
+      /* ---------------- S5 · upload (32.52 – 38.3) ---------------- */
+      tl.from("#s5-glow", { opacity: 0, scale: 0.86, duration: 1.2, ease: "sine.out" }, 32.6);
+      tl.from("#s5-dots", { opacity: 0, duration: 1.0, ease: "power1.out" }, 32.66);
+      tl.from("#s5-window", { opacity: 0, y: 54, scale: 0.95, duration: 0.95, ease: "power3.out" }, 32.74);
+      tl.from("#s5-eyebrow", { opacity: 0, x: -26, duration: 0.6, ease: "power3.out" }, 32.84);
+      tl.from("#s5-title1", { opacity: 0, y: 44, duration: 0.72, ease: "expo.out" }, 32.92);
+      tl.from("#s5-title2", { opacity: 0, y: 44, duration: 0.72, ease: "expo.out" }, 33.04);
+      tl.from("#s5-body", { opacity: 0, y: 22, duration: 0.6, ease: "power2.out" }, 33.28);
+      tl.to("#s5-window", { y: -7, duration: 1.9, ease: "sine.inOut", yoyo: true, repeat: 1 }, 34.0);
+      tl.from("#s5-pill1", { opacity: 0, y: 12, scale: 0.86, duration: 0.5, ease: "back.out(2)" }, 34.76);
+      tl.from("#s5-ring", { opacity: 0, scale: 0.88, duration: 0.45, ease: "power3.out" }, 34.82);
+      tl.set("#s5-pulse", { opacity: 0.85, scale: 1 }, 34.88);
+      tl.to("#s5-pulse", { opacity: 0, scale: 1.032, duration: 0.85, ease: "power2.out" }, 34.88);
+      tl.to("#s5-ring", { scale: 1.012, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 35.35);
+      tl.from("#s5-pill2", { opacity: 0, y: 12, scale: 0.88, duration: 0.5, ease: "back.out(2)" }, 36.1);
+      tl.to("#s5-glow", { scale: 1.08, duration: 1.9, ease: "sine.inOut", yoyo: true, repeat: 1 }, 34.1);
+      tl.to("#s5-dots", { y: 14, duration: 1.9, ease: "sine.inOut", yoyo: true, repeat: 1 }, 34.3);
+
+      /* ---------------- T5 · 38.3 vertical push → S6 ---------------- */
+      tl.to("#s5", { y: -1080, duration: 0.55, ease: "power3.inOut" }, 38.3);
+      tl.fromTo("#s6", { y: 1080, opacity: 1 }, { y: 0, duration: 0.55, ease: "power3.inOut" }, 38.3);
+      tl.set("#s5", { opacity: 0 }, 38.88);
+
+      /* ---------------- S6 · appearance (38.3 – 44.4) ---------------- */
+      tl.from("#s6-glow", { opacity: 0, scale: 0.88, duration: 1.2, ease: "sine.out" }, 38.42);
+      tl.from("#s6-dots", { opacity: 0, duration: 1.0, ease: "power1.out" }, 38.5);
+      tl.from("#s6-eyebrow", { opacity: 0, x: -26, duration: 0.6, ease: "power3.out" }, 38.62);
+      tl.from("#s6-title1", { opacity: 0, y: 44, duration: 0.72, ease: "expo.out" }, 38.72);
+      tl.from("#s6-panel", { opacity: 0, y: -26, scale: 0.94, duration: 0.7, ease: "power3.out" }, 38.78);
+      tl.from("#s6-title2", { opacity: 0, y: 44, duration: 0.72, ease: "expo.out" }, 38.84);
+      tl.from("#s6-light", { opacity: 0, x: -60, y: 36, scale: 0.95, duration: 0.85, ease: "power3.out" }, 38.88);
+      tl.from("#s6-cap", { opacity: 0, y: 10, duration: 0.5, ease: "power2.out" }, 39.04);
+      tl.from("#s6-body", { opacity: 0, y: 22, duration: 0.6, ease: "power2.out" }, 39.06);
+      tl.from("#s6-tag-light", { opacity: 0, x: -20, duration: 0.5, ease: "back.out(1.8)" }, 39.22);
+      tl.from("#s6-chips .chip", { opacity: 0, y: 16, duration: 0.5, ease: "back.out(1.7)", stagger: 0.1 }, 39.34);
+      tl.from("#s6-dark-glow", { opacity: 0, scale: 0.7, duration: 1.0, ease: "sine.out" }, 40.22);
+      tl.from("#s6-dark", { opacity: 0, x: 76, y: 44, scale: 0.92, duration: 0.85, ease: "back.out(1.35)" }, 40.26);
+      tl.from("#s6-tag-dark", { opacity: 0, y: 12, scale: 0.9, duration: 0.5, ease: "back.out(1.8)" }, 40.5);
+      tl.from("#s6-ring", { opacity: 0, scale: 0.75, duration: 0.45, ease: "back.out(2)" }, 40.76);
+      tl.set("#s6-pulse", { opacity: 0.85, scale: 1 }, 40.82);
+      tl.to("#s6-pulse", { opacity: 0, scale: 1.42, duration: 0.8, ease: "power2.out" }, 40.82);
+      tl.to("#s6-light", { y: -8, duration: 1.75, ease: "sine.inOut", yoyo: true, repeat: 1 }, 40.0);
+      tl.to("#s6-dark", { y: -8, duration: 1.35, ease: "sine.inOut", yoyo: true, repeat: 1 }, 41.3);
+      tl.to("#s6-glow", { scale: 1.07, duration: 2.0, ease: "sine.inOut", yoyo: true, repeat: 1 }, 39.8);
+      tl.to("#s6-dots", { y: 14, duration: 2.0, ease: "sine.inOut", yoyo: true, repeat: 1 }, 40.0);
+
+      /* ---------------- T6 · 44.4 focus pull → S7 ---------------- */
+      tl.to("#s6", { filter: "blur(15px)", scale: 1.035, duration: 0.6, ease: "power2.in" }, 44.4);
+      tl.to("#s6", { opacity: 0, duration: 0.34, ease: "power2.in" }, 44.64);
+      tl.fromTo(
+        "#s7",
+        { opacity: 0, filter: "blur(15px)", scale: 1.03 },
+        { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.66, ease: "power2.out" },
+        44.62
+      );
+
+      /* ---------------- S7 · local storage (44.62 – 52.9) ---------------- */
+      tl.from("#s7-glow", { opacity: 0, scale: 0.86, duration: 1.3, ease: "sine.out" }, 44.64);
+      tl.from("#s7-dots", { opacity: 0, duration: 1.0, ease: "power1.out" }, 44.7);
+      tl.from("#s7-eyebrow", { opacity: 0, x: -26, duration: 0.6, ease: "power3.out" }, 44.82);
+      tl.from("#s7-title", { opacity: 0, y: 46, duration: 0.8, ease: "expo.out" }, 44.86);
+      tl.from("#s7-card", { opacity: 0, y: 56, scale: 0.95, duration: 0.9, ease: "power3.out" }, 45.0);
+      tl.from("#s7-body", { opacity: 0, y: 22, duration: 0.6, ease: "power2.out" }, 45.08);
+      tl.from("#s7-ring-a", { opacity: 0, scale: 0.92, duration: 0.45, ease: "power3.out" }, 46.28);
+      tl.set("#s7-pulse-a", { opacity: 0.85, scale: 1 }, 46.32);
+      tl.to("#s7-pulse-a", { opacity: 0, scale: 1.022, duration: 0.9, ease: "power2.out" }, 46.32);
+      tl.from("#s7-chip-a", { opacity: 0, y: 14, scale: 0.9, duration: 0.5, ease: "back.out(1.8)" }, 46.36);
+      tl.from("#s7-ring-b", { opacity: 0, scale: 0.92, duration: 0.45, ease: "power3.out" }, 47.86);
+      tl.set("#s7-pulse-b", { opacity: 0.85, scale: 1 }, 47.92);
+      tl.to("#s7-pulse-b", { opacity: 0, scale: 1.022, duration: 0.9, ease: "power2.out" }, 47.92);
+      tl.from("#s7-chip-b", { opacity: 0, y: 14, scale: 0.9, duration: 0.5, ease: "back.out(1.8)" }, 47.94);
+      tl.from("#s7-badge", { opacity: 0, y: 16, scale: 0.87, duration: 0.55, ease: "back.out(1.9)" }, 50.62);
+      tl.to("#s7-card", { y: -8, duration: 2.1, ease: "sine.inOut", yoyo: true, repeat: 1 }, 46.0);
+      tl.to("#s7-glow", { scale: 1.07, duration: 2.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 46.2);
+      tl.to("#s7-dots", { y: 16, duration: 2.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 46.4);
+
+      /* ---------------- T7 · 52.9 zoom through → S8 ---------------- */
+      tl.set("#s8", { zIndex: 2 }, 52.9);
+      tl.to("#s7", { scale: 2.5, opacity: 0, filter: "blur(8px)", duration: 0.5, ease: "power3.in" }, 52.9);
+      tl.fromTo(
+        "#s8",
+        { scale: 0.5, opacity: 0, filter: "blur(8px)" },
+        { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.72, ease: "power3.out" },
+        53.06
+      );
+
+      /* ---------------- S8 · closing (52.9 – 62) ---------------- */
+      tl.from("#s8-glow", { opacity: 0, scale: 0.6, duration: 1.6, ease: "sine.out" }, 53.0);
+      tl.from("#s8-orbit-a", { opacity: 0, scale: 0.84, duration: 1.5, ease: "power2.out" }, 53.05);
+      tl.from("#s8-orbit-b", { opacity: 0, scale: 0.88, duration: 1.6, ease: "power2.out" }, 53.12);
+      tl.from("#s8-logo", { opacity: 0, scale: 0.55, y: 24, duration: 1.0, ease: "back.out(1.7)" }, 53.42);
+      tl.from("#s8-wordmark", { opacity: 0, y: 34, duration: 0.8, ease: "expo.out" }, 53.62);
+      tl.from("#s8-tagline", { opacity: 0, y: 34, duration: 0.85, ease: "power3.out" }, 53.86);
+      tl.from("#s8-hairline", { opacity: 0, scaleX: 0, duration: 0.9, ease: "expo.out" }, 54.08);
+      tl.from("#s8-badges .s8-badge", { opacity: 0, y: 18, duration: 0.55, ease: "power2.out", stagger: 0.09 }, 54.16);
+      tl.from("#s8-sub", { opacity: 0, y: 14, duration: 0.6, ease: "power2.out" }, 54.42);
+      tl.from("#s8-caption", { opacity: 0, duration: 0.7, ease: "power1.out" }, 54.58);
+      tl.to("#s8-glow", { scale: 1.08, duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: 1 }, 54.7);
+      tl.to("#s8-orbit-a", { rotation: 14, duration: 5.4, ease: "none" }, 54.76);
+      tl.to("#s8-orbit-b", { rotation: -10, duration: 5.4, ease: "none" }, 54.76);
+      tl.to("#s8-logo", { y: -7, duration: 2.0, ease: "sine.inOut", yoyo: true, repeat: 1 }, 55.45);
+      tl.from("#s8-sheen", { opacity: 0, scale: 0.7, duration: 1.3, ease: "sine.out" }, 57.0);
+
+      /* final fade-out (closing scene only) */
+      tl.to("#s8-glow", { opacity: 0, duration: 1.1, ease: "power1.inOut" }, 60.15);
+      tl.to("#s8-sheen", { opacity: 0, duration: 1.0, ease: "power1.inOut" }, 60.15);
+      tl.to("#s8-orbit-a", { opacity: 0, duration: 0.9, ease: "power1.inOut" }, 60.18);
+      tl.to("#s8-orbit-b", { opacity: 0, duration: 0.9, ease: "power1.inOut" }, 60.18);
+      tl.to("#s8-stage", { opacity: 0, y: -20, duration: 1.15, ease: "power1.inOut" }, 60.2);
+      tl.to("#s8-caption", { opacity: 0, duration: 0.9, ease: "power1.inOut" }, 60.2);
+      tl.to("#hud", { opacity: 0, duration: 0.9, ease: "power1.inOut" }, 60.3);
+      tl.to("#s8", { opacity: 0, duration: 1.1, ease: "power1.inOut" }, 60.5);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

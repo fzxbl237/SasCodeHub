@@ -188,7 +188,11 @@
 
                     <!-- Right: output images and storage note -->
                     <StackPanel Grid.Column="1" Spacing="16">
-                        <Border Classes="panel" Padding="18,16">
+                        <Border x:Name="ImagesPanel"
+                                Classes="panel"
+                                Padding="18,16"
+                                Focusable="True"
+                                PointerPressed="OnImagesPanelPointerPressed">
                             <StackPanel Spacing="12">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                     <StackPanel Spacing="2">
@@ -224,7 +228,7 @@
                                                    FontWeight="Medium"
                                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
                                                    HorizontalAlignment="Center" />
-                                        <TextBlock Text="选择 PNG、JPG、WebP、BMP 或 GIF 文件"
+                                        <TextBlock Text="选择文件，或按 Ctrl+V 粘贴剪贴板图片（PNG、JPG、WebP、BMP、GIF）"
                                                    FontSize="{arc:ArcDesignTokenResource TypeXS}"
                                                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
                                                    HorizontalAlignment="Center" />

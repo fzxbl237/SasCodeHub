@@ -4,6 +4,7 @@
              xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
              xmlns:vm="using:SasCodeHub.ViewModels"
              xmlns:views="using:SasCodeHub.Views"
+             xmlns:controls="using:SasCodeHub.Controls"
              x:DataType="vm:DetailViewModel"
              x:Class="SasCodeHub.Views.DetailView">
     <UserControl.Styles>
@@ -204,20 +205,16 @@
                                         </arc:Button>
                                     </Grid>
                                 </Border>
-                                <arc:CodeEditor x:Name="CodeEditor"
-                                                Grid.Row="1"
-                                                LanguageId="sas"
-                                                Text="{Binding Code}"
-                                                IsReadOnly="True"
-                                                Height="{Binding CodeHeight}"
-                                                ShowLineNumbers="True"
-                                                ShowMinimap="False"
-                                                ShowIndentGuides="False"
-                                                WordWrap="False"
-                                                TabSize="4"
-                                                FontFamily="Cascadia Mono, Microsoft YaHei"
-                                                FontSize="13"
-                                                AutomationProperties.Name="SAS 代码" />
+                                <controls:SasCodeEditor x:Name="CodeEditor"
+                                                        Grid.Row="1"
+                                                        Text="{Binding Code}"
+                                                        IsReadOnly="True"
+                                                        Height="{Binding CodeHeight}"
+                                                        ShowLineNumbers="True"
+                                                        WordWrap="False"
+                                                        Padding="10,8,0,8"
+                                                        FontSize="13"
+                                                        AutomationProperties.Name="SAS 代码" />
                             </Grid>
                         </Border>
 

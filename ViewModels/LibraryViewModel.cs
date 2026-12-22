@@ -94,8 +94,6 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     public bool ShowMetrics => !_favoritesOnly;
 
-    public bool ShowFavoriteBadge => _favoritesOnly;
-
     public string EmptyActionText => _favoritesOnly ? "上传新代码" : "上传第一份代码";
 
     public string SortLabel => SortOptions.FirstOrDefault(o => o.Value as string == SortKey)?.Label ?? "最近更新";
@@ -134,6 +132,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     public event Action<string, bool>? PostRequested;
 
     public event Action? CreateRequested;
+
+    public event Action? FavoriteChanged;
 
     partial void OnSearchTextChanged(string value)
     {
@@ -192,7 +192,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             ResultSummary = $"已收藏 {Cards.Count} 篇代码";
             EmptyTitle = "还没有收藏代码";
-            EmptyDescription = "在代码详情页点击“收藏”，常用程序就会出现在这里，方便随时查阅。";
+            EmptyDescription = "在代码仓库点击卡片右上角的星标，或在代码详情页点击“收藏”，常用程序就会出现在这里，方便随时查阅。";
         }
         else
         {
@@ -240,6 +240,26 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             PostRequested?.Invoke(card.Id, true);
         }
+    }
+
+    [RelayCommand]
+    private void ToggleFavorite(PostCardViewModel? card)
+    {
+        if (card is null)
+        {
+            return;
+        }
+
+        var favorite = _posts.ToggleFavorite(card.Id);
+        card.IsFavorite = favorite;
+        TotalFavorites = _posts.GetStats().TotalFavorites;
+        if (_favoritesOnly && !favorite)
+        {
+            Refresh();
+        }
+
+        UiFeedback.Success(favorite ? "已加入收藏" : "已取消收藏", favorite ? $"《{card.Title}》会出现在“我的收藏”中。" : $"《{card.Title}》已从收藏中移除。");
+        FavoriteChanged?.Invoke();
     }
 
     [RelayCommand]

@@ -15,14 +15,14 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <!-- AvaloniaEdit is the editor core behind the custom SasCodeEditor control (MIT, pure managed code). -->
+        <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
         <!-- Arc is built against this exact Avalonia version; keep every Avalonia package on it. -->
         <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
         <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
         <PackageReference Include="TKCode.Arc" Version="1.3.5-preview.2" />
         <PackageReference Include="TKCode.Arc.Blocks.App" Version="1.3.4" />
-        <PackageReference Include="TKCode.Arc.Editor.Controls" Version="1.3.4" />
         <PackageReference Include="TKCode.Arc.Fonts" Version="1.3.4" />
-        <PackageReference Include="TKCode.Arc.Highlighting" Version="1.3.4" />
         <PackageReference Include="TKCode.Arc.Icons.Lucide" Version="1.3.4" />
         <!-- View models: [ObservableProperty] and [RelayCommand] are source-generated, so there is no reflection. -->
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
@@ -38,5 +38,7 @@
         <!-- App logo for the window icon and the title bar. -->
         <AvaloniaResource Include="Assets\app.ico" />
         <AvaloniaResource Include="Assets\app.png" />
+        <!-- Bundled monospace font so the code editor does not depend on Cascadia Mono being installed. -->
+        <AvaloniaResource Include="Assets\Fonts\CascadiaMono.ttf" />
     </ItemGroup>
 </Project>

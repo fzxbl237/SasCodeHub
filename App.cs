@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using SasCodeHub.Services;
 using SasCodeHub.Settings;
@@ -8,9 +10,17 @@ using SasCodeHub.Views;
 
 namespace SasCodeHub;
 
-public class App : Application
+public partial class App : Application
 {
     public static IServiceProvider Services { get; private set; } = null!;
+
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        // AvaloniaEdit's Fluent theme expects these FluentTheme tokens; Arc's theme does not define them.
+        Resources["ControlContentThemeFontSize"] = 14d;
+        Resources["ContentControlThemeFontFamily"] = new FontFamily("Inter");
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {

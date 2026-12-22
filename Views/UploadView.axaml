@@ -4,6 +4,7 @@
              xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
              xmlns:vm="using:SasCodeHub.ViewModels"
              xmlns:views="using:SasCodeHub.Views"
+             xmlns:controls="using:SasCodeHub.Controls"
              xmlns:conv="using:Avalonia.Data.Converters"
              x:DataType="vm:UploadViewModel"
              x:Class="SasCodeHub.Views.UploadView">
@@ -141,20 +142,22 @@
                                 </Grid>
                                 <StackPanel Spacing="6">
                                     <Grid>
-                                        <arc:CodeEditor x:Name="CodeEditor"
-                                                        LanguageId="sas"
-                                                        Text="{Binding Code, Mode=TwoWay}"
-                                                        Height="430"
-                                                        ShowLineNumbers="True"
-                                                        ShowMinimap="False"
-                                                        ShowIndentGuides="False"
-                                                        WordWrap="False"
-                                                        TabSize="4"
-                                                        FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
-                                                        FontSize="{arc:ArcDesignTokenResource TypeSM}"
-                                                        AutomationProperties.Name="SAS 代码" />
-                                        <!-- Placeholder overlay: CodeEditor has no built-in placeholder. -->
-                                        <TextBlock Margin="56,12,12,12"
+                                        <Border CornerRadius="12"
+                                                ClipToBounds="True"
+                                                BorderBrush="{arc:ArcDesignTokenResource Border}"
+                                                BorderThickness="1">
+                                            <controls:SasCodeEditor x:Name="CodeEditor"
+                                                                    Text="{Binding Code, Mode=TwoWay}"
+                                                                    Height="430"
+                                                                    ShowLineNumbers="True"
+                                                                    WordWrap="False"
+                                                                    Padding="10,8,0,8"
+                                                                    FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                                                    FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                                    AutomationProperties.Name="SAS 代码" />
+                                        </Border>
+                                        <!-- Placeholder overlay: SasCodeEditor has no built-in placeholder. -->
+                                        <TextBlock Margin="58,10,12,12"
                                                    IsHitTestVisible="False"
                                                    IsVisible="{Binding Code, Converter={x:Static conv:StringConverters.IsNullOrEmpty}}"
                                                    Text="在这里粘贴 SAS 程序，例如：&#10;&#10;proc lifetest data=adtte plots=(survival(atrisk=0 to 36 by 6));&#10;    time aval * cnsr(1);&#10;    strata trt / test=logrank;&#10;run;"

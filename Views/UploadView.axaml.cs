@@ -1,10 +1,8 @@
 using System.Text;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SasCodeHub.Services;
-using SasCodeHub.Syntax;
 using SasCodeHub.ViewModels;
 
 namespace SasCodeHub.Views;
@@ -14,13 +12,6 @@ public partial class UploadView : UserControl
     public UploadView()
     {
         InitializeComponent();
-    }
-
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        // Gives the code editor SAS syntax highlighting (same as the detail page).
-        SasCodeEditorSyntax.Attach(CodeEditor);
     }
 
     private async void OnPickImages(object? sender, RoutedEventArgs e)

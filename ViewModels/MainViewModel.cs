@@ -50,6 +50,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         Library.PostRequested += OnPostRequested;
         Favorites.PostRequested += OnPostRequested;
+        Library.FavoriteChanged += RefreshBadges;
+        Favorites.FavoriteChanged += RefreshBadges;
         Library.CreateRequested += () => Navigate(UploadKey);
         Favorites.CreateRequested += () => Navigate(UploadKey);
         Upload.Saved += OnUploadSaved;

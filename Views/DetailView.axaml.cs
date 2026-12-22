@@ -1,12 +1,9 @@
 using System.Text;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using Avalonia.VisualTree;
 using SasCodeHub.Services;
-using SasCodeHub.Syntax;
 using SasCodeHub.ViewModels;
 
 namespace SasCodeHub.Views;
@@ -23,32 +20,6 @@ public partial class DetailView : UserControl
                 vm.ConfirmDeleteCommand.Execute(null);
             }
         };
-    }
-
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        SasCodeEditorSyntax.Attach(CodeEditor);
-        CodeEditor.Loaded -= OnCodeEditorLoaded;
-        CodeEditor.Loaded += OnCodeEditorLoaded;
-        if (CodeEditor.IsLoaded)
-        {
-            OnCodeEditorLoaded(CodeEditor, new RoutedEventArgs());
-        }
-    }
-
-    /// <summary>
-    /// The editor template draws its own rounded, bordered frame (PART_Root). The surrounding code panel already
-    /// draws that surface, so flatten the inner frame to avoid a nested rounded corner.
-    /// </summary>
-    private void OnCodeEditorLoaded(object? sender, RoutedEventArgs e)
-    {
-        var root = CodeEditor.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Name == "PART_Root");
-        if (root is not null)
-        {
-            root.CornerRadius = new CornerRadius(0);
-            root.BorderThickness = new Thickness(0);
-        }
     }
 
     private async void OnCopyCode(object? sender, RoutedEventArgs e)

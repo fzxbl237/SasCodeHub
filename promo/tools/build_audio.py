@@ -463,9 +463,9 @@ ui_pop(34.88, 700, 1150, 0.11, 0.1)           # editor highlight ring
 ui_pop(36.16, 820, 1280, 0.11, 0.2)           # validation pill
 add(fx_buf, bell(mtof(86), dur=1.0, tau=0.25), 36.20, gain=0.07, pan=0.2)
 ui_pop(40.86, 560, 840, 0.13, 0.25)           # theme toggle
-ui_pop(46.30, 520, 820, 0.11, -0.1)           # sqlite ring
-ui_pop(47.92, 660, 1000, 0.11, 0.1)           # litedb ring
-ui_pop(50.32, 600, 980, 0.12, 0.0)            # local badge
+ui_pop(46.32, 520, 820, 0.11, -0.1)           # sqlite catalog ring
+ui_pop(47.90, 660, 1000, 0.11, 0.1)           # sqlite document store ring
+ui_pop(50.72, 600, 980, 0.12, 0.0)            # local badge
 
 # ---------------------------------------------------------------- balance stems
 

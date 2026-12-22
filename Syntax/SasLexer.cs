@@ -17,6 +17,27 @@ public sealed class SasLexer
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
     ];
 
+    private static readonly string[] LongBiOperators =
+    [
+        "^=:", "\u00AC=:", "~=:", ">=:", "<=:", "**", "<>", "^=", "\u00AC=", "~=", ">=", "<=", "||", "=:", ">:", "<:"
+    ];
+
+    private static readonly HashSet<string> QuotingMacros = new(StringComparer.Ordinal)
+    {
+        "STR", "NRSTR", "QUOTE", "NRQUOTE"
+    };
+
+    private static readonly HashSet<string> BQuotingMacros = new(StringComparer.Ordinal)
+    {
+        "BQUOTE", "NRBQUOTE", "SUPERQ"
+    };
+
+    private static readonly (string Prefix, int Max)[] NumberedStatements =
+    [
+        ("FOOTNOTE", 10), ("TITLE", 10), ("AXIS", 99), ("LEGEND", 99),
+        ("PATTERN", 255), ("SYMBOL", 255)
+    ];
+
     private static readonly int[] MonthDays = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
     private readonly SasKeywordData _keywords;
@@ -42,6 +63,40 @@ public sealed class SasLexer
         var procNameGuess = string.Empty;
         string? pendingCards = null;
         var pendingEmbedded = false;
+        var allowStarComment = true;
+        var quoting = -1;
+        var bquoting = -1;
+        var ignoreFormat = false;
+
+        void ObserveToken(string tokenText, bool quotingHead = false, bool bQuotingHead = false)
+        {
+            quoting = UpdateQuoteDepth(quoting, quotingHead, tokenText);
+            bquoting = UpdateQuoteDepth(bquoting, bQuotingHead, tokenText);
+            if (quoting < 0 && bquoting < 0)
+            {
+                if (!ignoreFormat && tokenText.Equals("%PUT", StringComparison.OrdinalIgnoreCase))
+                {
+                    ignoreFormat = true;
+                }
+                else if (ignoreFormat && tokenText == ";")
+                {
+                    ignoreFormat = false;
+                }
+            }
+
+            allowStarComment = tokenText == ";";
+        }
+
+        void Emit(int tokenStart, int tokenEnd, SasTokenType type, bool quotingHead = false, bool bQuotingHead = false)
+        {
+            if (tokenEnd <= tokenStart)
+            {
+                return;
+            }
+
+            Add(tokens, tokenStart, tokenEnd, type);
+            ObserveToken(text.Substring(tokenStart, tokenEnd - tokenStart), quotingHead, bQuotingHead);
+        }
 
         while (position < length)
         {
@@ -78,7 +133,7 @@ public sealed class SasLexer
                 continue;
             }
 
-            if (current == '*' && statementStart)
+            if (current == '*' && allowStarComment)
             {
                 var semicolon = text.IndexOf(';', position + 1);
                 position = semicolon < 0 ? length : semicolon + 1;
@@ -93,10 +148,16 @@ public sealed class SasLexer
                 pendingEmbedded = false;
             }
 
+            if (current is '\'' or '"' && bquoting > 0)
+            {
+                position++;
+                continue;
+            }
+
             if (current is '\'' or '"')
             {
-                position = ScanString(text, position, out var type);
-                Add(tokens, start, position, type);
+                position = ScanString(text, position, quoting > 0, out var type);
+                Emit(start, position, type);
                 statementStart = false;
                 continue;
             }
@@ -105,15 +166,16 @@ public sealed class SasLexer
                 (current == '.' && position + 1 < length && char.IsDigit(text[position + 1])))
             {
                 position = ScanNumber(text, position, out var type);
-                Add(tokens, start, position, type);
+                Emit(start, position, type);
                 statementStart = false;
                 continue;
             }
 
             if (current == '$')
             {
+                var formatAllowed = quoting < 0 && bquoting < 0 && !ignoreFormat;
                 var probe = position + 1;
-                if (probe < length && IsWordStart(text[probe]))
+                if (formatAllowed && probe < length && IsWordStart(text[probe]))
                 {
                     probe++;
                     while (probe < length && IsWordPart(text[probe]))
@@ -124,13 +186,13 @@ public sealed class SasLexer
                     var formatEnd = TryReadFormat(text, position + 1, probe);
                     if (formatEnd > probe)
                     {
-                        Add(tokens, start, formatEnd, SasTokenType.Format);
+                        Emit(start, formatEnd, SasTokenType.Format);
                         position = formatEnd;
                         statementStart = false;
                         continue;
                     }
                 }
-                else if (probe < length && char.IsDigit(text[probe]))
+                else if (formatAllowed && probe < length && char.IsDigit(text[probe]))
                 {
                     while (probe < length && char.IsDigit(text[probe]))
                     {
@@ -145,14 +207,42 @@ public sealed class SasLexer
                             probe++;
                         }
 
-                        Add(tokens, start, probe, SasTokenType.Format);
+                        Emit(start, probe, SasTokenType.Format);
                         position = probe;
                         statementStart = false;
                         continue;
                     }
                 }
 
-                Add(tokens, start, position + 1, SasTokenType.Separator);
+                Emit(start, position + 1, SasTokenType.Separator);
+                position++;
+                statementStart = false;
+                continue;
+            }
+
+            if (current == '&')
+            {
+                var probe = position + 1;
+                while (probe < length && text[probe] == '&')
+                {
+                    probe++;
+                }
+
+                if (probe < length && IsWordStart(text[probe]))
+                {
+                    probe++;
+                    while (probe < length && IsWordPart(text[probe]))
+                    {
+                        probe++;
+                    }
+
+                    Emit(start, probe, SasTokenType.MacroRef);
+                    position = probe;
+                    statementStart = false;
+                    continue;
+                }
+
+                Emit(start, position + 1, SasTokenType.Separator);
                 position++;
                 statementStart = false;
                 continue;
@@ -160,6 +250,15 @@ public sealed class SasLexer
 
             if (current == '%')
             {
+                if (quoting > 0 && position + 1 < length &&
+                    text[position + 1] is '\'' or '"' or '(' or ')' or '%')
+                {
+                    Emit(start, position + 2, SasTokenType.Separator);
+                    position += 2;
+                    statementStart = false;
+                    continue;
+                }
+
                 var probe = position + 1;
                 if (probe < length && IsWordStart(text[probe]))
                 {
@@ -173,13 +272,13 @@ public sealed class SasLexer
                     var type = _keywords.MacroKeywords.Contains(name)
                         ? SasTokenType.MacroKeyword
                         : SasTokenType.MacroRef;
-                    Add(tokens, start, probe, type);
+                    Emit(start, probe, type, QuotingMacros.Contains(name), BQuotingMacros.Contains(name));
                     position = probe;
                     statementStart = false;
                     continue;
                 }
 
-                Add(tokens, start, position + 1, SasTokenType.Separator);
+                Emit(start, position + 1, SasTokenType.Separator);
                 position++;
                 statementStart = false;
                 continue;
@@ -187,17 +286,29 @@ public sealed class SasLexer
 
             if (current == ';')
             {
-                Add(tokens, start, position + 1, SasTokenType.Separator);
+                Emit(start, position + 1, SasTokenType.Separator);
                 position++;
 
                 if (pendingCards is not null)
                 {
+                    var before = tokens.Count;
                     position = ScanCardsRegion(text, lineStarts, position, pendingCards, tokens);
+                    if (tokens.Count > before)
+                    {
+                        allowStarComment = false;
+                    }
+
                     pendingCards = null;
                 }
                 else if (pendingEmbedded)
                 {
+                    var before = tokens.Count;
                     position = ScanEmbeddedRegion(text, lineStarts, position, tokens);
+                    if (tokens.Count > before)
+                    {
+                        allowStarComment = false;
+                    }
+
                     pendingEmbedded = false;
                 }
 
@@ -208,7 +319,16 @@ public sealed class SasLexer
 
             if (!IsWordStart(current))
             {
-                Add(tokens, start, position + 1, SasTokenType.Separator);
+                var operatorLength = MatchLongBiOperator(text, position);
+                if (operatorLength > 0)
+                {
+                    Emit(start, position + operatorLength, SasTokenType.Separator);
+                    position += operatorLength;
+                    statementStart = false;
+                    continue;
+                }
+
+                Emit(start, position + 1, SasTokenType.Separator);
                 position++;
                 statementStart = false;
                 continue;
@@ -223,13 +343,16 @@ public sealed class SasLexer
             var word = text.Substring(start, position - start);
             var upper = word.ToUpperInvariant();
 
-            var formatTokenEnd = TryReadFormat(text, start, position);
-            if (formatTokenEnd > position)
+            if (quoting < 0 && bquoting < 0 && !ignoreFormat)
             {
-                Add(tokens, start, formatTokenEnd, SasTokenType.Format);
-                position = formatTokenEnd;
-                statementStart = false;
-                continue;
+                var formatTokenEnd = TryReadFormat(text, start, position);
+                if (formatTokenEnd > position)
+                {
+                    Emit(start, formatTokenEnd, SasTokenType.Format);
+                    position = formatTokenEnd;
+                    statementStart = false;
+                    continue;
+                }
             }
 
             if (statementStart)
@@ -261,7 +384,8 @@ public sealed class SasLexer
                         break;
                 }
 
-                if (dataStep && CardsWords.Contains(upper))
+                if ((dataStep && CardsWords.Contains(upper)) ||
+                    (procNameGuess == "EXPLODE" && upper is "PARMCARDS" or "PARMCARDS4"))
                 {
                     pendingCards = upper;
                 }
@@ -277,14 +401,53 @@ public sealed class SasLexer
                 procNameGuess = upper;
             }
 
-            Add(tokens, start, position, SasTokenType.Text);
+            Emit(start, position, SasTokenType.Text);
             statementStart = false;
         }
 
         return tokens;
     }
 
-    private static int ScanString(string text, int start, out SasTokenType type)
+    private static int UpdateQuoteDepth(int current, bool isHead, string tokenText)
+    {
+        if (current < 0)
+        {
+            return isHead ? 0 : current;
+        }
+
+        if (current == 0)
+        {
+            return tokenText == "(" ? 1 : -1;
+        }
+
+        if (tokenText == "(")
+        {
+            return current + 1;
+        }
+
+        if (tokenText == ")")
+        {
+            return current == 1 ? -1 : current - 1;
+        }
+
+        return current;
+    }
+
+    private static int MatchLongBiOperator(string text, int position)
+    {
+        foreach (var op in LongBiOperators)
+        {
+            if (position + op.Length <= text.Length &&
+                string.CompareOrdinal(text, position, op, 0, op.Length) == 0)
+            {
+                return op.Length;
+            }
+        }
+
+        return 0;
+    }
+
+    private static int ScanString(string text, int start, bool inMacroQuoting, out SasTokenType type)
     {
         type = SasTokenType.String;
         var quote = text[start];
@@ -295,6 +458,12 @@ public sealed class SasLexer
         {
             if (text[position] == quote)
             {
+                if (inMacroQuoting && position > start && text[position - 1] == '%')
+                {
+                    position++;
+                    continue;
+                }
+
                 if (position + 1 < text.Length && text[position + 1] == quote)
                 {
                     position += 2;
@@ -632,6 +801,8 @@ public sealed class SasLexer
         var pendingMacroQuote = false;
         var macroQuoteDepth = 0;
         HashSet<string>? currentOptions = null;
+        var optionContextResolved = false;
+        var macroParamDepths = new Stack<int>();
 
         for (var index = 0; index < tokens.Count; index++)
         {
@@ -643,11 +814,31 @@ public sealed class SasLexer
                 continue;
             }
 
+            if (macroQuoteDepth > 0)
+            {
+                if (token.Type == SasTokenType.Separator)
+                {
+                    var quotedSeparator = GetTokenText(text, token);
+                    if (quotedSeparator == "(")
+                    {
+                        macroQuoteDepth++;
+                    }
+                    else if (quotedSeparator == ")")
+                    {
+                        macroQuoteDepth--;
+                    }
+                }
+
+                continue;
+            }
+
             if (token.Type is SasTokenType.Text or SasTokenType.MacroKeyword or SasTokenType.MacroRef)
             {
                 var raw = text.Substring(token.Start, token.Length);
                 var upper = raw.ToUpperInvariant();
                 var isMacroVariable = token.Start > 0 && text[token.Start - 1] == '&';
+                var previousToken = PreviousSignificant(tokens, index);
+                var followsEquals = previousToken >= 0 && GetTokenText(text, tokens[previousToken]) == "=";
                 pendingMacroQuote = false;
 
                 if (token.Type == SasTokenType.MacroKeyword)
@@ -662,7 +853,8 @@ public sealed class SasLexer
                         expectProcName = false;
                         statementStart = false;
                         pendingSectionEnd = false;
-                        currentOptions = null;
+                        currentOptions = GetMacroStatementOptions("MACRO");
+                        optionContextResolved = false;
                         token.Type = SasTokenType.MacroSectionKeyword;
                     }
                     else if (upper == "%MEND")
@@ -675,16 +867,19 @@ public sealed class SasLexer
                         statementStart = false;
                         pendingSectionEnd = false;
                         currentOptions = null;
+                        optionContextResolved = false;
                         token.Type = SasTokenType.MacroSectionKeyword;
                     }
                     else
                     {
-                        if (upper is "%STR" or "%NRSTR" or "%QUOTE" or "%NRQUOTE")
+                        var macroName = upper.Length > 1 ? upper[1..] : string.Empty;
+                        if (QuotingMacros.Contains(macroName) || BQuotingMacros.Contains(macroName))
                         {
                             pendingMacroQuote = true;
                         }
 
-                        currentOptions = GetMacroStatementOptions(upper[1..]);
+                        currentOptions = GetMacroStatementOptions(macroName);
+                        optionContextResolved = false;
                         statementStart = false;
                     }
 
@@ -693,6 +888,15 @@ public sealed class SasLexer
 
                 if (token.Type == SasTokenType.MacroRef || isMacroVariable)
                 {
+                    if (token.Type == SasTokenType.MacroRef)
+                    {
+                        var next = NextSignificant(tokens, index);
+                        if (next >= 0 && GetTokenText(text, tokens[next]) == "(")
+                        {
+                            macroParamDepths.Push(parenDepth + 1);
+                        }
+                    }
+
                     statementStart = false;
                     continue;
                 }
@@ -702,7 +906,17 @@ public sealed class SasLexer
                     procName = upper;
                     section = procName is "SQL" or "FEDSQL" ? Section.Sql : Section.Proc;
                     expectProcName = false;
-                    currentOptions = null;
+                    if (_keywords.ProcHeaderOptions.TryGetValue(procName, out var headerOptions))
+                    {
+                        currentOptions = headerOptions;
+                        optionContextResolved = true;
+                    }
+                    else
+                    {
+                        currentOptions = null;
+                        optionContextResolved = false;
+                    }
+
                     token.Type = SasTokenType.ProcName;
                     statementStart = false;
                     continue;
@@ -717,6 +931,14 @@ public sealed class SasLexer
 
                 if (headerKind == HeaderKind.Macro && macroParameterDepth >= 0 &&
                     parenDepth >= macroParameterDepth && NextIs(text, tokens, index, "="))
+                {
+                    token.Type = SasTokenType.MacroKeywordParam;
+                    statementStart = false;
+                    continue;
+                }
+
+                if (macroParamDepths.Count > 0 && parenDepth >= macroParamDepths.Peek() &&
+                    NextIs(text, tokens, index, "="))
                 {
                     token.Type = SasTokenType.MacroKeywordParam;
                     statementStart = false;
@@ -741,6 +963,7 @@ public sealed class SasLexer
                         headerKind = HeaderKind.Data;
                         procName = string.Empty;
                         currentOptions = null;
+                        optionContextResolved = false;
                         token.Type = SasTokenType.SectionKeyword;
                         statementStart = false;
                         pendingSectionEnd = false;
@@ -755,6 +978,7 @@ public sealed class SasLexer
                         expectProcName = true;
                         procName = string.Empty;
                         currentOptions = null;
+                        optionContextResolved = false;
                         token.Type = SasTokenType.SectionKeyword;
                         statementStart = false;
                         pendingSectionEnd = false;
@@ -772,6 +996,7 @@ public sealed class SasLexer
 
                         pendingSectionEnd = true;
                         currentOptions = null;
+                        optionContextResolved = false;
                         statementStart = false;
                         continue;
                     }
@@ -789,10 +1014,14 @@ public sealed class SasLexer
                             token.Type = SasTokenType.Keyword;
                         }
                     }
-                    else if (IsStatementKeyword(upper, section, procName))
+                    else if (TryMatchStatement(
+                        text, tokens, index, section, procName, upper,
+                        out var matchedIndex, out var statementOptions, out var statementOptionsResolved))
                     {
                         token.Type = SasTokenType.Keyword;
-                        currentOptions = GetStatementOptions(upper, section);
+                        currentOptions = statementOptions;
+                        optionContextResolved = statementOptionsResolved;
+                        index = matchedIndex;
                     }
                     else if (IsFunctionCall(text, tokens, index) && _keywords.Functions.Contains(upper))
                     {
@@ -805,7 +1034,11 @@ public sealed class SasLexer
 
                 if (section == Section.Sql)
                 {
-                    if (_keywords.SqlKeywords.Contains(upper))
+                    if (!followsEquals && optionContextResolved && currentOptions is not null && currentOptions.Contains(upper))
+                    {
+                        token.Type = SasTokenType.Keyword;
+                    }
+                    else if (_keywords.SqlKeywords.Contains(upper))
                     {
                         token.Type = SasTokenType.Keyword;
                     }
@@ -818,24 +1051,33 @@ public sealed class SasLexer
                     continue;
                 }
 
-                if (currentOptions is not null && currentOptions.Contains(upper))
+                if (!followsEquals && currentOptions is not null && currentOptions.Contains(upper))
                 {
                     token.Type = SasTokenType.Keyword;
                 }
-                else if (inHeader && headerKind is HeaderKind.Data or HeaderKind.Proc &&
-                    IsOptionWord(upper, section))
+                else if (inHeader && headerKind == HeaderKind.Data &&
+                    !followsEquals && IsOptionWord(upper, section) &&
+                    (NextIs(text, tokens, index, "=") || upper == "_NULL_"))
                 {
-                    if (NextIs(text, tokens, index, "=") || upper == "_NULL_" ||
-                        (headerKind == HeaderKind.Proc && !NextIs(text, tokens, index, "(")))
-                    {
-                        token.Type = SasTokenType.Keyword;
-                    }
+                    token.Type = SasTokenType.Keyword;
+                }
+                else if (inHeader && headerKind == HeaderKind.Proc && !optionContextResolved &&
+                    !followsEquals && IsOptionWord(upper, section) &&
+                    (NextIs(text, tokens, index, "=") || !NextIs(text, tokens, index, "(")))
+                {
+                    token.Type = SasTokenType.Keyword;
                 }
                 else if (IsFunctionCall(text, tokens, index) && _keywords.Functions.Contains(upper))
                 {
                     token.Type = SasTokenType.Keyword;
                 }
-                else if ((afterSlash || NextIs(text, tokens, index, "=")) && IsOptionWord(upper, section))
+                else if (!followsEquals && NextIs(text, tokens, index, "=") &&
+                    _keywords.DataSetOptions.Contains(upper))
+                {
+                    token.Type = SasTokenType.Keyword;
+                }
+                else if (!optionContextResolved && !followsEquals &&
+                    (afterSlash || NextIs(text, tokens, index, "=")) && IsOptionWord(upper, section))
                 {
                     token.Type = SasTokenType.Keyword;
                 }
@@ -891,6 +1133,11 @@ public sealed class SasLexer
 
                     break;
                 case ")":
+                    if (macroParamDepths.Count > 0 && macroParamDepths.Peek() == parenDepth)
+                    {
+                        macroParamDepths.Pop();
+                    }
+
                     if (macroParameterDepth >= 0 && parenDepth <= macroParameterDepth)
                     {
                         macroParameterDepth = -1;
@@ -917,9 +1164,11 @@ public sealed class SasLexer
                     expectProcName = false;
                     expectMacroName = false;
                     macroParameterDepth = -1;
+                    macroParamDepths.Clear();
                     parenDepth = 0;
                     afterSlash = false;
                     currentOptions = null;
+                    optionContextResolved = false;
                     statementStart = true;
                     break;
                 case ":":
@@ -927,6 +1176,72 @@ public sealed class SasLexer
                     break;
             }
         }
+    }
+
+    private bool TryMatchStatement(
+        string text,
+        List<LexToken> tokens,
+        int index,
+        Section section,
+        string procName,
+        string upper,
+        out int lastMatchedIndex,
+        out HashSet<string>? options,
+        out bool optionsResolved)
+    {
+        lastMatchedIndex = index;
+        options = null;
+        optionsResolved = false;
+
+        var normalized = NormalizeStatement(upper);
+        var wordIndices = new List<int>(4) { index };
+        var words = new List<string>(4) { normalized };
+        var cursor = index;
+
+        while (words.Count < 4)
+        {
+            var next = NextSignificant(tokens, cursor);
+            if (next < 0 || tokens[next].Type != SasTokenType.Text)
+            {
+                break;
+            }
+
+            var nextText = GetTokenText(text, tokens[next]);
+            if (nextText.Length == 0 || !IsWordStart(nextText[0]))
+            {
+                break;
+            }
+
+            words.Add(nextText.ToUpperInvariant());
+            wordIndices.Add(next);
+            cursor = next;
+        }
+
+        for (var count = words.Count; count >= 2; count--)
+        {
+            var candidate = string.Join(' ', words.Take(count));
+            if (!IsStatementKeyword(candidate, section, procName))
+            {
+                continue;
+            }
+
+            for (var i = 1; i < count; i++)
+            {
+                tokens[wordIndices[i]].Type = SasTokenType.Keyword;
+            }
+
+            lastMatchedIndex = wordIndices[count - 1];
+            options = ResolveStatementOptions(candidate, section, procName, out optionsResolved);
+            return true;
+        }
+
+        if (IsStatementKeyword(normalized, section, procName))
+        {
+            options = ResolveStatementOptions(normalized, section, procName, out optionsResolved);
+            return true;
+        }
+
+        return false;
     }
 
     private bool IsStatementKeyword(string word, Section section, string procName)
@@ -944,9 +1259,56 @@ public sealed class SasLexer
         return section switch
         {
             Section.Data => _keywords.DataStepStatements.Contains(word),
-            Section.Proc => _keywords.ProcStatements.Contains(word) || IsLanguageControlWord(procName, word),
+            Section.Proc => IsProcStatementWord(procName, word) || IsLanguageControlWord(procName, word),
             _ => false
         };
+    }
+
+    private bool IsProcStatementWord(string procName, string word)
+    {
+        if (_keywords.ProcStatementOptions.TryGetValue(procName, out var procMap))
+        {
+            return procMap.ContainsKey(word) || _keywords.ProcGlobalStatements.Contains(word);
+        }
+
+        return _keywords.ProcStatements.Contains(word);
+    }
+
+    private HashSet<string>? ResolveStatementOptions(
+        string word,
+        Section section,
+        string procName,
+        out bool resolved)
+    {
+        if (section == Section.Proc &&
+            _keywords.ProcStatementOptions.TryGetValue(procName, out var procMap) &&
+            procMap.TryGetValue(word, out var procOptions))
+        {
+            resolved = true;
+            return procOptions;
+        }
+
+        if (section == Section.Data &&
+            _keywords.DataStepStatementOptions.TryGetValue(word, out var dataStepOptions))
+        {
+            resolved = true;
+            return dataStepOptions;
+        }
+
+        if (_keywords.GlobalStatementOptions.TryGetValue(word, out var globalOptions))
+        {
+            resolved = true;
+            return globalOptions;
+        }
+
+        if (section == Section.Proc && _keywords.ProcStatementOptions.ContainsKey(procName))
+        {
+            resolved = true;
+            return null;
+        }
+
+        resolved = false;
+        return null;
     }
 
     private HashSet<string>? GetMacroStatementOptions(string name) =>
@@ -956,17 +1318,53 @@ public sealed class SasLexer
                 ? globalOptions
                 : null;
 
-    private HashSet<string>? GetStatementOptions(string word, Section section)
+    private static string NormalizeStatement(string word)
     {
-        if (section == Section.Data &&
-            _keywords.DataStepStatementOptions.TryGetValue(word, out var dataStepOptions))
+        if (word.Length == 0)
         {
-            return dataStepOptions;
+            return word;
         }
 
-        return _keywords.GlobalStatementOptions.TryGetValue(word, out var globalOptions)
-            ? globalOptions
-            : null;
+        if (word == "OPTION")
+        {
+            return "OPTIONS";
+        }
+
+        if (word == "GOPTION")
+        {
+            return "GOPTIONS";
+        }
+
+        foreach (var (prefix, max) in NumberedStatements)
+        {
+            if (word.Length <= prefix.Length || !word.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var suffix = word.AsSpan(prefix.Length);
+            if (suffix.Length > 3)
+            {
+                continue;
+            }
+
+            var allDigits = true;
+            foreach (var ch in suffix)
+            {
+                if (!char.IsDigit(ch))
+                {
+                    allDigits = false;
+                    break;
+                }
+            }
+
+            if (allDigits && int.TryParse(suffix, out var number) && number >= 1 && number <= max)
+            {
+                return prefix;
+            }
+        }
+
+        return word;
     }
 
     private bool IsOptionWord(string word, Section section)
@@ -988,6 +1386,23 @@ public sealed class SasLexer
     {
         var next = NextSignificant(tokens, index, skipComments: false);
         return next >= 0 && GetTokenText(text, tokens[next]) == "(";
+    }
+
+    private static int PreviousSignificant(List<LexToken> tokens, int index)
+    {
+        for (var i = index - 1; i >= 0; i--)
+        {
+            var type = tokens[i].Type;
+            if (type is SasTokenType.Comment or SasTokenType.MacroComment or
+                SasTokenType.CardsData or SasTokenType.EmbeddedCode)
+            {
+                continue;
+            }
+
+            return i;
+        }
+
+        return -1;
     }
 
     private static int NextSignificant(List<LexToken> tokens, int index, bool skipComments = true)

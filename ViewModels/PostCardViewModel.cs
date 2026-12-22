@@ -1,12 +1,13 @@
 using Avalonia;
 using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
 using SasCodeHub.Models;
 using SasCodeHub.Services;
 
 namespace SasCodeHub.ViewModels;
 
 /// <summary>One card in the library grid, with its cover image already decoded for the UI.</summary>
-public sealed class PostCardViewModel
+public sealed partial class PostCardViewModel : ObservableObject
 {
     /// <summary>
     /// The built-in report charts are drawn on a 1200x760 canvas with a 20px page frame around the rounded paper.
@@ -33,8 +34,7 @@ public sealed class PostCardViewModel
         ImageCount = post.ImageCount;
         LineCount = post.LineCount;
         IsFavorite = post.IsFavorite;
-        UpdatedText = ImageLoader.RelativeTime(post.UpdatedAt, now);
-        CreatedText = post.CreatedAt.ToString("yyyy-MM-dd");
+        UpdatedText = ImageLoader.RelativeTime(post.UpdatedAt, now);        CreatedText = post.CreatedAt.ToString("yyyy-MM-dd");
         Cover = ImageLoader.TryDecode(card.CoverImage);
         CoverSourceRect = Cover is { PixelSize.Width: 1200, PixelSize.Height: 760 } ? ReportCoverCrop : FullCover;
         CoverBytes = card.CoverImage;
@@ -67,7 +67,10 @@ public sealed class PostCardViewModel
 
     public int LineCount { get; }
 
-    public bool IsFavorite { get; }
+    [ObservableProperty]
+    private bool _isFavorite;
+
+    public string FavoriteActionLabel => IsFavorite ? "取消收藏" : "收藏";
 
     public string UpdatedText { get; }
 
@@ -90,7 +93,8 @@ public sealed class PostCardViewModel
 
     public string CoverBadge => $"{ImageCount} 张输出";
 
-    public string FavoriteBadge => IsFavorite ? "已收藏" : string.Empty;
-
-    public bool ShowFavoriteBadge => IsFavorite;
+    partial void OnIsFavoriteChanged(bool value)
+    {
+        OnPropertyChanged(nameof(FavoriteActionLabel));
+    }
 }

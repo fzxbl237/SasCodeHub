@@ -63,3 +63,6 @@ $RECYCLE.BIN/
 
 # Node (promo tooling)
 node_modules/
+
+# Promo generated audio (edge-tts voice clips, timing metadata, stems and mixes)
+promo/assets/audio/

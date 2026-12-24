@@ -6,6 +6,8 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <RootNamespace>SasCodeHub</RootNamespace>
         <AssemblyName>SasCodeHub</AssemblyName>
+        <Version>0.0.3</Version>
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
         <!-- App logo (purple rounded tile with the </> glyph) used for the exe/taskbar icon. -->

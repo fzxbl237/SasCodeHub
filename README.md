@@ -17,6 +17,7 @@
 - **上传 / 编辑代码**：填写标题、作者、分类、标签、摘要等元数据，导入 `.sas` 文件或直接编辑代码，上传最多 8 张输出图片（单张最大 8 MB，代码最大 300,000 字符）。
 - **示例数据**：首次启动自动写入 6 篇示例 SAS 代码与 11 张示例输出图表；可在设置页恢复示例数据或清空全部数据。
 - **外观设置**：浅色 / 深色 / 跟随系统，多套强调色，保存侧边栏折叠状态和窗口位置尺寸。
+- **自动更新（Gitee Release）**：基于 Gitee Releases API v5（`zhi_xu/SasCodeHub`）支持启动静默检测与设置页手动检查更新，查看更新说明、实时下载进度、跳过版本，并自动解压替换程序文件（支持 `.zip`、`.7z`、独立 `.exe` 与安装包）后重启，本地数据库与设置完整保留。
 - **界面字体**：英文与数字使用内置 Geist / Inter；中文回退到系统微软雅黑；代码编辑器内置 Cascadia Mono，跨电脑保持一致显示效果。
 
 ## 技术栈
@@ -64,6 +65,13 @@ dotnet publish SasCodeHub.csproj -c Release -r win-x64 -p:PublishAot=true -p:Sel
 ```text
 bin\Release\net11.0\win-x64\publish\SasCodeHub.exe
 ```
+
+### 发布新版本到 Gitee Release
+
+1. 修改 `SasCodeHub.csproj` 中的 `<Version>`（例如 `0.0.3`）。
+2. 执行上述 Native AOT 发布命令，并将 `publish` 目录打包为 `.zip`（推荐，兼容 Windows 10/11 内置解压）或 `.7z` 附件。
+3. 在 Gitee 仓库 `zhi_xu/SasCodeHub` 创建对应标签（如 `0.0.3` 或 `v0.0.3`）的 Release 并上传附件；已安装旧版本即可自动检测并升级。
+4. 可通过环境变量 `SASCODEHUB_GITEE_REPO=owner/repo` 覆盖默认检查的 Gitee 仓库（用于测试或自定义 Fork）。
 
 说明：
 

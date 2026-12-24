@@ -49,13 +49,16 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _isClearDialogOpen;
 
-    public SettingsViewModel(IPostService posts)
+    public SettingsViewModel(IPostService posts, UpdateViewModel update)
     {
         _posts = posts;
+        Update = update;
         ShowTheme(ArcTheme.State);
         ArcTheme.Manager.StateChanged += (_, e) => ShowTheme(e.NewState);
         Refresh();
     }
+
+    public UpdateViewModel Update { get; }
 
     public event Action? DataChanged;
 

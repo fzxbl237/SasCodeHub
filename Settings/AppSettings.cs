@@ -45,6 +45,12 @@ public sealed class AppSettings
     /// <summary>The main window's size and position when it was last closed, or null before the first close.</summary>
     public WindowPlacement? Window { get; set; }
 
+    /// <summary>Whether to check Gitee Releases for updates automatically when the app starts.</summary>
+    public bool AutoCheckUpdates { get; set; } = true;
+
+    /// <summary>A release version string the user chose to skip for startup prompts (still shown on manual checks).</summary>
+    public string? SkippedUpdateVersion { get; set; }
+
     /// <summary>Reads the settings from <paramref name="store"/>; nothing stored, or something unreadable, gives the defaults.</summary>
     public static AppSettings Load(ISettingsStore store)
     {

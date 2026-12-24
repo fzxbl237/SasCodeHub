@@ -28,7 +28,10 @@ public partial class App : Application
         AppSettings.Current.TrackTheme();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow { DataContext = Services.GetRequiredService<MainViewModel>() };
+            var mainViewModel = Services.GetRequiredService<MainViewModel>();
+            var window = new MainWindow { DataContext = mainViewModel };
+            window.Opened += (_, _) => mainViewModel.StartAutoUpdateCheck();
+            desktop.MainWindow = window;
         }
         base.OnFrameworkInitializationCompleted();
     }

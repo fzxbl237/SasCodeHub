@@ -11,6 +11,7 @@ public static class AppServices
     {
         var services = new ServiceCollection();
         services.AddSingleton<IPostService>(_ => new PostService(AppPaths.DataDirectory));
+        services.AddSingleton<IUpdateService>(_ => new GiteeUpdateService());
         services.AddSingleton<MainViewModel>();
         return services.BuildServiceProvider();
     }

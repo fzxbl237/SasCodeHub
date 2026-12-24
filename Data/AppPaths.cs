@@ -26,6 +26,11 @@ public static class AppPaths
 
     public static string DocumentDbPath => Path.Combine(DataDirectory, "sas_documents.db");
 
+    public static string UpdatesDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+        "SasCodeHub",
+        "updates");
+
     public static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify),
         "SasCodeHub",

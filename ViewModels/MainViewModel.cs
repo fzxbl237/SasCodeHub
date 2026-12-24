@@ -38,15 +38,19 @@ public sealed partial class MainViewModel : ObservableObject
     private string _favoritesBadge = string.Empty;
 
     [ObservableProperty]
+    private string _settingsBadge = string.Empty;
+
+    [ObservableProperty]
     private PreviewViewModel? _preview;
 
-    public MainViewModel(IPostService posts)
+    public MainViewModel(IPostService posts, IUpdateService updates)
     {
         _posts = posts;
+        Update = new UpdateViewModel(updates);
         Library = new LibraryViewModel(posts, favoritesOnly: false);
         Favorites = new LibraryViewModel(posts, favoritesOnly: true);
         Upload = new UploadViewModel(posts);
-        Settings = new SettingsViewModel(posts);
+        Settings = new SettingsViewModel(posts, Update);
 
         Library.PostRequested += OnPostRequested;
         Favorites.PostRequested += OnPostRequested;
@@ -57,10 +61,14 @@ public sealed partial class MainViewModel : ObservableObject
         Upload.Saved += OnUploadSaved;
         Upload.Cancelled += OnUploadCancelled;
         Settings.DataChanged += OnDataChanged;
+        Update.IndicatorChanged += RefreshUpdateBadge;
 
         CurrentPage = Library;
         RefreshBadges();
+        RefreshUpdateBadge();
     }
+
+    public UpdateViewModel Update { get; }
 
     public LibraryViewModel Library { get; }
 
@@ -249,5 +257,15 @@ public sealed partial class MainViewModel : ObservableObject
         var stats = _posts.GetStats();
         LibraryBadge = stats.TotalPosts > 0 ? stats.TotalPosts.ToString() : string.Empty;
         FavoritesBadge = stats.TotalFavorites > 0 ? stats.TotalFavorites.ToString() : string.Empty;
+    }
+
+    private void RefreshUpdateBadge()
+    {
+        SettingsBadge = Update.ShowUpdateIndicator ? "新" : string.Empty;
+    }
+
+    public void StartAutoUpdateCheck()
+    {
+        _ = Update.StartUpAsync();
     }
 }

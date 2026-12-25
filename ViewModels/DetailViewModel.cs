@@ -8,7 +8,7 @@ using SasCodeHub.Services;
 namespace SasCodeHub.ViewModels;
 
 /// <summary>One output image thumbnail on the detail page.</summary>
-public sealed class ImageThumbViewModel
+public sealed class ImageThumbViewModel : IDisposable
 {
     public ImageThumbViewModel(OutputImage image, int index)
     {
@@ -17,7 +17,7 @@ public sealed class ImageThumbViewModel
         Caption = string.IsNullOrWhiteSpace(image.Caption) ? $"输出图表 {index + 1}" : image.Caption;
         Data = image.Data;
         Index = index;
-        Bitmap = ImageLoader.TryDecode(image.Data);
+        Bitmap = ImageLoader.TryDecode(image.Data, maxDecodeWidth: 1280);
     }
 
     public string Id { get; }
@@ -33,6 +33,8 @@ public sealed class ImageThumbViewModel
     public Bitmap? Bitmap { get; }
 
     public string NumberText => $"图 {Index + 1}";
+
+    public void Dispose() => Bitmap?.Dispose();
 }
 
 /// <summary>A related post row at the bottom of the detail page.</summary>
@@ -59,7 +61,7 @@ public sealed class RelatedPostViewModel
 }
 
 /// <summary>The detail page: metadata, SAS source, output gallery and actions for one post.</summary>
-public sealed partial class DetailViewModel : ObservableObject
+public sealed partial class DetailViewModel : ObservableObject, IDisposable
 {
     private readonly IPostService _posts;
 
@@ -69,10 +71,16 @@ public sealed partial class DetailViewModel : ObservableObject
     [ObservableProperty]
     private bool _isDeleteDialogOpen;
 
-    public DetailViewModel(IPostService posts, string postId)
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WordWrapLabel))]
+    private bool _isWordWrap;
+
+    public string WordWrapLabel => IsWordWrap ? "取消换行" : "自动换行";
+
+    public DetailViewModel(IPostService posts, string postId, bool countView = true)
     {
         _posts = posts;
-        var detail = posts.GetDetail(postId, countView: true);
+        var detail = posts.GetDetail(postId, countView: countView);
         if (detail is null)
         {
             return;
@@ -194,6 +202,8 @@ public sealed partial class DetailViewModel : ObservableObject
 
     public event Action? FavoriteChanged;
 
+    public event Action<string>? TagRequested;
+
     partial void OnIsFavoriteChanged(bool value)
     {
         OnPropertyChanged(nameof(FavoriteLabel));
@@ -214,6 +224,7 @@ public sealed partial class DetailViewModel : ObservableObject
     private void ToggleFavorite()
     {
         var favorite = _posts.ToggleFavorite(Post.Id);
+        Post.IsFavorite = favorite;
         IsFavorite = favorite;
         UiFeedback.Success(favorite ? "已加入收藏" : "已取消收藏", favorite ? $"《{Title}》会出现在“我的收藏”中。" : $"《{Title}》已从收藏中移除。");
         FavoriteChanged?.Invoke();
@@ -235,6 +246,18 @@ public sealed partial class DetailViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void ToggleWordWrap() => IsWordWrap = !IsWordWrap;
+
+    [RelayCommand]
+    private void SelectTag(string? tag)
+    {
+        if (!string.IsNullOrWhiteSpace(tag))
+        {
+            TagRequested?.Invoke(tag);
+        }
+    }
+
+    [RelayCommand]
     private void OpenDeleteDialog() => IsDeleteDialogOpen = true;
 
     [RelayCommand]
@@ -249,5 +272,13 @@ public sealed partial class DetailViewModel : ObservableObject
             UiFeedback.Success("代码已删除", $"《{Title}》的代码与输出图片已从目录库和文档库中移除。");
         }
         Deleted?.Invoke(this);
+    }
+
+    public void Dispose()
+    {
+        foreach (var image in Images)
+        {
+            image.Dispose();
+        }
     }
 }

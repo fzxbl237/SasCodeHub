@@ -13,6 +13,10 @@ public interface IPostService
 
     LibraryStats GetStats();
 
+    IReadOnlyList<CategoryCount> GetCategoryCounts(bool favoritesOnly = false);
+
+    IReadOnlyList<string> GetPopularTags(bool favoritesOnly = false, int limit = 16);
+
     CodePost Create(PostDraft draft);
 
     CodePost Update(string id, PostDraft draft);

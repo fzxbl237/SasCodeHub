@@ -36,6 +36,9 @@ public sealed class SqliteCatalog
     {
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        using var pragma = connection.CreateCommand();
+        pragma.CommandText = "PRAGMA busy_timeout = 5000;";
+        pragma.ExecuteNonQuery();
         return connection;
     }
 
@@ -120,7 +123,6 @@ public sealed class SqliteCatalog
     public CodePost? Get(string id)
     {
         using var connection = Open();
-        var tags = LoadAllTags(connection);
         using var command = connection.CreateCommand();
         command.CommandText = SelectColumns + " FROM Posts p WHERE p.Id = @id;";
         command.Parameters.AddWithValue("@id", id);
@@ -131,11 +133,52 @@ public sealed class SqliteCatalog
         }
 
         var post = ReadPost(reader);
-        if (tags.TryGetValue(post.Id, out var list))
-        {
-            post.Tags = list;
-        }
+        post.Tags = LoadTagsForPost(connection, post.Id);
         return post;
+    }
+
+    public IReadOnlyList<CodePost> GetRelated(string id, string? category, int limit = 3)
+    {
+        if (limit <= 0)
+        {
+            return [];
+        }
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = SelectColumns + """
+             FROM Posts p
+            WHERE p.Id <> @id
+            ORDER BY CASE WHEN @category <> '' AND p.Category = @category THEN 0 ELSE 1 END,
+                     p.UpdatedAt DESC
+            LIMIT @limit;
+            """;
+        command.Parameters.AddWithValue("@id", id);
+        command.Parameters.AddWithValue("@category", category ?? string.Empty);
+        command.Parameters.AddWithValue("@limit", limit);
+
+        var posts = new List<CodePost>();
+        using (var reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                posts.Add(ReadPost(reader));
+            }
+        }
+
+        if (posts.Count > 0)
+        {
+            var tags = LoadTagsForPosts(connection, posts.Select(p => p.Id).ToList());
+            foreach (var post in posts)
+            {
+                if (tags.TryGetValue(post.Id, out var list))
+                {
+                    post.Tags = list;
+                }
+            }
+        }
+
+        return posts;
     }
 
     /// <summary>Inserts or updates a post and replaces its tag rows inside one transaction.</summary>
@@ -272,6 +315,11 @@ public sealed class SqliteCatalog
             sql.Append(" AND p.Category = @category");
             command.Parameters.AddWithValue("@category", query.Category);
         }
+        if (!string.IsNullOrWhiteSpace(query.Tag))
+        {
+            sql.Append(" AND EXISTS (SELECT 1 FROM PostTags pt WHERE pt.PostId = p.Id AND pt.Tag = @tag)");
+            command.Parameters.AddWithValue("@tag", query.Tag.Trim());
+        }
         for (var i = 0; i < terms.Count; i++)
         {
             sql.Append($" AND p.SearchText LIKE @term{i} ESCAPE '\\'");
@@ -294,7 +342,7 @@ public sealed class SqliteCatalog
             return posts;
         }
 
-        var tags = LoadAllTags(connection);
+        var tags = LoadTagsForPosts(connection, posts.Select(p => p.Id).ToList());
         foreach (var post in posts)
         {
             if (tags.TryGetValue(post.Id, out var list))
@@ -305,12 +353,16 @@ public sealed class SqliteCatalog
 
         if (terms.Count > 0)
         {
-            return posts
-                .Select(post => (Post: post, Score: Score(post, terms)))
-                .OrderByDescending(x => x.Score)
-                .ThenByDescending(x => x.Post.UpdatedAt)
-                .Select(x => x.Post)
-                .ToList();
+            var scored = posts.Select(post => (Post: post, Score: Score(post, terms)));
+            IEnumerable<(CodePost Post, int Score)> orderedSearch = query.Sort switch
+            {
+                PostSortKeys.Updated => scored.OrderByDescending(x => x.Post.UpdatedAt).ThenByDescending(x => x.Score),
+                PostSortKeys.Newest => scored.OrderByDescending(x => x.Post.CreatedAt).ThenByDescending(x => x.Score),
+                PostSortKeys.Views => scored.OrderByDescending(x => x.Post.Views).ThenByDescending(x => x.Score).ThenByDescending(x => x.Post.UpdatedAt),
+                PostSortKeys.Title => scored.OrderBy(x => x.Post.Title, StringComparer.CurrentCultureIgnoreCase).ThenByDescending(x => x.Score),
+                _ => scored.OrderByDescending(x => x.Score).ThenByDescending(x => x.Post.UpdatedAt)
+            };
+            return orderedSearch.Select(x => x.Post).ToList();
         }
 
         IEnumerable<CodePost> ordered = query.Sort switch
@@ -321,6 +373,71 @@ public sealed class SqliteCatalog
             _ => posts.OrderByDescending(p => p.UpdatedAt)
         };
         return ordered.ToList();
+    }
+
+    public IReadOnlyList<CategoryCount> GetCategoryCounts(bool favoritesOnly = false)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = favoritesOnly
+            ? "SELECT Category, COUNT(*) FROM Posts WHERE IsFavorite = 1 GROUP BY Category ORDER BY COUNT(*) DESC, Category;"
+            : "SELECT Category, COUNT(*) FROM Posts GROUP BY Category ORDER BY COUNT(*) DESC, Category;";
+
+        var categories = new List<CategoryCount>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            categories.Add(new CategoryCount(reader.GetString(0), reader.GetInt32(1)));
+        }
+        return categories;
+    }
+
+    public IReadOnlyList<string> GetPopularTags(bool favoritesOnly = false, int limit = 16)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = favoritesOnly
+            ? """
+              SELECT pt.Tag
+              FROM PostTags pt
+              INNER JOIN Posts p ON p.Id = pt.PostId
+              WHERE p.IsFavorite = 1
+              GROUP BY pt.Tag
+              ORDER BY COUNT(*) DESC, pt.Tag
+              LIMIT @limit;
+              """
+            : """
+              SELECT Tag
+              FROM PostTags
+              GROUP BY Tag
+              ORDER BY COUNT(*) DESC, Tag
+              LIMIT @limit;
+              """;
+        command.Parameters.AddWithValue("@limit", limit);
+
+        var tags = new List<string>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            tags.Add(reader.GetString(0));
+        }
+        return tags;
+    }
+
+    public void Checkpoint()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+        command.ExecuteNonQuery();
+    }
+
+    public void Shrink()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "VACUUM;";
+        command.ExecuteNonQuery();
     }
 
     public LibraryStats GetStats()
@@ -406,21 +523,56 @@ public sealed class SqliteCatalog
         ImageCount = reader.GetInt32(11)
     };
 
-    private static Dictionary<string, List<string>> LoadAllTags(SqliteConnection connection)
+    private static List<string> LoadTagsForPost(SqliteConnection connection, string postId)
     {
-        var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        var result = new List<string>();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT PostId, Tag FROM PostTags ORDER BY Tag;";
+        command.CommandText = "SELECT Tag FROM PostTags WHERE PostId = @id ORDER BY Tag;";
+        command.Parameters.AddWithValue("@id", postId);
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            var postId = reader.GetString(0);
-            if (!result.TryGetValue(postId, out var list))
+            result.Add(reader.GetString(0));
+        }
+        return result;
+    }
+
+    private static Dictionary<string, List<string>> LoadTagsForPosts(SqliteConnection connection, IReadOnlyList<string> postIds)
+    {
+        var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        if (postIds.Count == 0)
+        {
+            return result;
+        }
+
+        // Batch IN clauses in chunks of 400 to stay well below SQLite's parameter limit.
+        const int batchSize = 400;
+        for (var offset = 0; offset < postIds.Count; offset += batchSize)
+        {
+            var count = Math.Min(batchSize, postIds.Count - offset);
+            using var command = connection.CreateCommand();
+            var sql = new StringBuilder("SELECT PostId, Tag FROM PostTags WHERE PostId IN (");
+            for (var i = 0; i < count; i++)
             {
-                list = [];
-                result[postId] = list;
+                if (i > 0) sql.Append(',');
+                var paramName = $"@p{i}";
+                sql.Append(paramName);
+                command.Parameters.AddWithValue(paramName, postIds[offset + i]);
             }
-            list.Add(reader.GetString(1));
+            sql.Append(") ORDER BY Tag;");
+            command.CommandText = sql.ToString();
+
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var postId = reader.GetString(0);
+                if (!result.TryGetValue(postId, out var list))
+                {
+                    list = [];
+                    result[postId] = list;
+                }
+                list.Add(reader.GetString(1));
+            }
         }
         return result;
     }

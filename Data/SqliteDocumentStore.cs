@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Microsoft.Data.Sqlite;
 using SasCodeHub.Models;
 
@@ -27,7 +28,7 @@ public sealed class SqliteDocumentStore : IDisposable
         {
             DataSource = databasePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Pooling = false
+            Pooling = true
         }.ToString();
 
         Initialize();
@@ -37,6 +38,9 @@ public sealed class SqliteDocumentStore : IDisposable
     {
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        using var pragma = connection.CreateCommand();
+        pragma.CommandText = "PRAGMA busy_timeout = 5000;";
+        pragma.ExecuteNonQuery();
         return connection;
     }
 
@@ -201,6 +205,52 @@ public sealed class SqliteDocumentStore : IDisposable
         command.Parameters.AddWithValue("@postId", postId);
         using var reader = command.ExecuteReader();
         return reader.Read() && !reader.IsDBNull(0) ? (byte[])reader.GetValue(0) : null;
+    }
+
+    /// <summary>Fetches the cover image bytes for multiple posts in batched single-roundtrip SQL queries.</summary>
+    public Dictionary<string, byte[]> GetCovers(IReadOnlyList<string> postIds)
+    {
+        var covers = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        if (postIds.Count == 0)
+        {
+            return covers;
+        }
+
+        using var connection = Open();
+        const int batchSize = 400;
+        for (var offset = 0; offset < postIds.Count; offset += batchSize)
+        {
+            var count = Math.Min(batchSize, postIds.Count - offset);
+            using var command = connection.CreateCommand();
+            var sql = new StringBuilder("""
+                SELECT PostId, Data
+                FROM (
+                    SELECT PostId, Data,
+                           ROW_NUMBER() OVER (PARTITION BY PostId ORDER BY SortOrder, CreatedAt) AS rn
+                    FROM OutputImages
+                    WHERE PostId IN (
+                """);
+            for (var i = 0; i < count; i++)
+            {
+                if (i > 0) sql.Append(',');
+                var paramName = $"@p{i}";
+                sql.Append(paramName);
+                command.Parameters.AddWithValue(paramName, postIds[offset + i]);
+            }
+            sql.Append(")) WHERE rn = 1;");
+            command.CommandText = sql.ToString();
+
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (!reader.IsDBNull(1))
+                {
+                    covers[reader.GetString(0)] = (byte[])reader.GetValue(1);
+                }
+            }
+        }
+
+        return covers;
     }
 
     public void DeletePost(string postId)

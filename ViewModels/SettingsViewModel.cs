@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SasCodeHub.Models;
 using SasCodeHub.Services;
+using SasCodeHub.Settings;
 using TKCode.Arc;
 
 namespace SasCodeHub.ViewModels;
@@ -49,10 +50,27 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _isClearDialogOpen;
 
+    [ObservableProperty]
+    private string _defaultAuthor = string.Empty;
+
+    [ObservableProperty]
+    private string _workspaceName = string.Empty;
+
+    [ObservableProperty]
+    private string _exportEncoding = nameof(SasExportEncoding.Utf8Bom);
+
+    [ObservableProperty]
+    private bool _isArchiveBusy;
+
     public SettingsViewModel(IPostService posts, UpdateViewModel update)
     {
         _posts = posts;
         Update = update;
+        _syncing = true;
+        DefaultAuthor = AppSettings.Current.DefaultAuthor;
+        WorkspaceName = AppSettings.Current.WorkspaceName;
+        ExportEncoding = SasEncodingHelper.ParseSetting(AppSettings.Current.ExportEncoding).ToString();
+        _syncing = false;
         ShowTheme(ArcTheme.State);
         ArcTheme.Manager.StateChanged += (_, e) => ShowTheme(e.NewState);
         Refresh();
@@ -61,6 +79,15 @@ public sealed partial class SettingsViewModel : ObservableObject
     public UpdateViewModel Update { get; }
 
     public event Action? DataChanged;
+
+    public event Action? WorkspaceChanged;
+
+    public IReadOnlyList<SelectOption> ExportEncodingOptions { get; } =
+    [
+        new(nameof(SasExportEncoding.Utf8Bom), "UTF-8（含 BOM，推荐）"),
+        new(nameof(SasExportEncoding.Utf8), "UTF-8（无 BOM）"),
+        new(nameof(SasExportEncoding.Gbk), "GBK / CP936（兼容旧版 SAS 9.4）")
+    ];
 
     public IReadOnlyList<SelectOption> AccentOptions { get; } =
     [
@@ -107,6 +134,92 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
         ArcTheme.Apply(t => t.Accent(accent));
+    }
+
+    partial void OnDefaultAuthorChanged(string value)
+    {
+        if (_syncing)
+        {
+            return;
+        }
+        AppSettings.Current.DefaultAuthor = string.IsNullOrWhiteSpace(value) ? "数据分析师" : value.Trim();
+        AppSettings.Current.Save();
+    }
+
+    partial void OnWorkspaceNameChanged(string value)
+    {
+        if (_syncing)
+        {
+            return;
+        }
+        AppSettings.Current.WorkspaceName = string.IsNullOrWhiteSpace(value) ? "数据分析团队" : value.Trim();
+        AppSettings.Current.Save();
+        WorkspaceChanged?.Invoke();
+    }
+
+    partial void OnExportEncodingChanged(string value)
+    {
+        if (_syncing || string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+        AppSettings.Current.ExportEncoding = SasEncodingHelper.ParseSetting(value).ToString();
+        AppSettings.Current.Save();
+    }
+
+    public async Task ExportBackupAsync(string zipPath)
+    {
+        if (IsArchiveBusy)
+        {
+            return;
+        }
+        IsArchiveBusy = true;
+        try
+        {
+            var encoding = SasEncodingHelper.ParseSetting(ExportEncoding);
+            var count = await ArchiveService.ExportAllAsync(_posts, zipPath, encoding);
+            UiFeedback.Success("仓库备份已导出", $"已导出 {count} 篇代码与全部输出图表到 {Path.GetFileName(zipPath)}。");
+        }
+        catch (Exception ex)
+        {
+            UiFeedback.Error("导出备份失败", ex.Message);
+        }
+        finally
+        {
+            IsArchiveBusy = false;
+        }
+    }
+
+    public async Task ImportBackupAsync(string zipPath)
+    {
+        if (IsArchiveBusy)
+        {
+            return;
+        }
+        IsArchiveBusy = true;
+        try
+        {
+            var result = await ArchiveService.ImportAsync(_posts, zipPath);
+            Refresh();
+            DataChanged?.Invoke();
+            if (result.ImportedCount > 0)
+            {
+                var skippedText = result.SkippedCount > 0 ? $"，跳过 {result.SkippedCount} 篇重复或无效记录" : string.Empty;
+                UiFeedback.Success("代码包导入完成", $"成功导入 {result.ImportedCount} 篇代码{skippedText}。");
+            }
+            else
+            {
+                UiFeedback.Info("没有新增代码", result.SkippedCount > 0 ? $"跳过 {result.SkippedCount} 篇已存在的重复代码。" : "代码包中未包含可导入的记录。");
+            }
+        }
+        catch (Exception ex)
+        {
+            UiFeedback.Error("导入代码包失败", ex.Message);
+        }
+        finally
+        {
+            IsArchiveBusy = false;
+        }
     }
 
     [RelayCommand]

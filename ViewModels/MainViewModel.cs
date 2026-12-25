@@ -1,8 +1,10 @@
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SasCodeHub.Data;
 using SasCodeHub.Models;
 using SasCodeHub.Services;
+using SasCodeHub.Settings;
 
 namespace SasCodeHub.ViewModels;
 
@@ -18,6 +20,7 @@ public sealed partial class MainViewModel : ObservableObject
     private string _returnSection = LibraryKey;
     private string? _editingPostId;
     private bool _syncingSelection;
+    private Action? _pendingDiscardAction;
 
     [ObservableProperty]
     private string _selectedKey = LibraryKey;
@@ -43,6 +46,21 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private PreviewViewModel? _preview;
 
+    [ObservableProperty]
+    private bool _isUnsavedDialogOpen;
+
+    partial void OnIsUnsavedDialogOpenChanged(bool value)
+    {
+        if (!value)
+        {
+            _pendingDiscardAction = null;
+        }
+    }
+
+    public string UnsavedDialogDescription => Upload.IsEditMode
+        ? $"你正在编辑《{Upload.Title}》，离开后当前未保存的修改将会丢失。"
+        : "当前表单中有尚未发布的代码、说明或图片，离开后这些内容将会丢失。";
+
     public MainViewModel(IPostService posts, IUpdateService updates)
     {
         _posts = posts;
@@ -61,6 +79,7 @@ public sealed partial class MainViewModel : ObservableObject
         Upload.Saved += OnUploadSaved;
         Upload.Cancelled += OnUploadCancelled;
         Settings.DataChanged += OnDataChanged;
+        Settings.WorkspaceChanged += RefreshWorkspaceBranding;
         Update.IndicatorChanged += RefreshUpdateBadge;
 
         CurrentPage = Library;
@@ -80,9 +99,31 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsPreviewOpen => Preview is not null;
 
+    public bool HasUnsavedUploadChanges => ReferenceEquals(CurrentPage, Upload) && Upload.HasUnsavedChanges;
+
+    public bool HasAnyModalOpen => IsPreviewOpen || Update.IsDialogOpen || IsUnsavedDialogOpen;
+
     public string DataFolder => AppPaths.DataDirectory;
 
-    partial void OnPreviewChanged(PreviewViewModel? value) => OnPropertyChanged(nameof(IsPreviewOpen));
+    public string WorkspaceName => string.IsNullOrWhiteSpace(AppSettings.Current.WorkspaceName)
+        ? "数据分析团队"
+        : AppSettings.Current.WorkspaceName.Trim();
+
+    public void RefreshWorkspaceBranding() => OnPropertyChanged(nameof(WorkspaceName));
+
+    partial void OnPreviewChanged(PreviewViewModel? oldValue, PreviewViewModel? newValue)
+    {
+        OnPropertyChanged(nameof(IsPreviewOpen));
+        DisposeDeferred(oldValue);
+    }
+
+    partial void OnCurrentPageChanged(ObservableObject? oldValue, ObservableObject? newValue)
+    {
+        if (oldValue is IDisposable disposable && !ReferenceEquals(oldValue, newValue))
+        {
+            DisposeDeferred(disposable);
+        }
+    }
 
     partial void OnSelectedKeyChanged(string value)
     {
@@ -96,15 +137,32 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     public void Navigate(string? key)
     {
+        if (string.IsNullOrEmpty(key))
+        {
+            return;
+        }
+        if (HasUnsavedUploadChanges)
+        {
+            SyncSelection(UploadKey);
+            PromptDiscardChanges(() => NavigateCore(key));
+            return;
+        }
+        NavigateCore(key);
+    }
+
+    private void NavigateCore(string? key)
+    {
         switch (key)
         {
             case LibraryKey:
                 _returnSection = LibraryKey;
+                _editingPostId = null;
                 Library.Refresh();
                 ShowPage(Library, LibraryKey, "代码仓库", "搜索、浏览并预览 SAS 代码与输出图表");
                 break;
             case FavoritesKey:
                 _returnSection = FavoritesKey;
+                _editingPostId = null;
                 Favorites.Refresh();
                 ShowPage(Favorites, FavoritesKey, "我的收藏", "常用 SAS 程序与图表，集中放在这里");
                 break;
@@ -114,10 +172,49 @@ public sealed partial class MainViewModel : ObservableObject
                 ShowPage(Upload, UploadKey, "上传代码", "发布 SAS 代码、分析说明与输出图表");
                 break;
             case SettingsKey:
+                _editingPostId = null;
                 Settings.Refresh();
                 ShowPage(Settings, SettingsKey, "设置", "外观、数据库文件与示例数据");
                 break;
         }
+    }
+
+    public bool TryInterceptWindowClose(Action continueClose)
+    {
+        if (!HasUnsavedUploadChanges || Update.IsInstalling)
+        {
+            return false;
+        }
+        PromptDiscardChanges(continueClose);
+        return true;
+    }
+
+    private void PromptDiscardChanges(Action action)
+    {
+        if (IsUnsavedDialogOpen)
+        {
+            return;
+        }
+        _pendingDiscardAction = action;
+        OnPropertyChanged(nameof(UnsavedDialogDescription));
+        IsUnsavedDialogOpen = true;
+    }
+
+    [RelayCommand]
+    private void ConfirmDiscardChanges()
+    {
+        var action = _pendingDiscardAction;
+        _pendingDiscardAction = null;
+        IsUnsavedDialogOpen = false;
+        Upload.MarkClean();
+        action?.Invoke();
+    }
+
+    [RelayCommand]
+    private void CancelDiscardChanges()
+    {
+        _pendingDiscardAction = null;
+        IsUnsavedDialogOpen = false;
     }
 
     private void ShowPage(ObservableObject page, string key, string title, string subtitle)
@@ -139,23 +236,25 @@ public sealed partial class MainViewModel : ObservableObject
         OpenDetail(postId, openPreview);
     }
 
-    public void OpenDetail(string postId, bool openPreview = false)
+    public void OpenDetail(string postId, bool openPreview = false, bool countView = true)
     {
-        var detail = new DetailViewModel(_posts, postId);
+        var detail = new DetailViewModel(_posts, postId, countView);
         if (!detail.Exists)
         {
+            detail.Dispose();
             UiFeedback.Error("找不到这篇代码", "它可能已被删除。");
             OnDataChanged();
-            Navigate(_returnSection);
+            NavigateCore(_returnSection);
             return;
         }
 
         detail.PreviewRequested += OnPreviewRequested;
-        detail.BackRequested += () => Navigate(SelectedKey is FavoritesKey ? FavoritesKey : LibraryKey);
+        detail.BackRequested += () => NavigateCore(_returnSection);
         detail.EditRequested += OnEditRequested;
         detail.RelatedRequested += id => OpenDetail(id);
         detail.Deleted += OnDetailDeleted;
         detail.FavoriteChanged += OnFavoriteChanged;
+        detail.TagRequested += OnTagRequested;
 
         if (SelectedKey is LibraryKey or FavoritesKey)
         {
@@ -193,7 +292,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _returnSection = LibraryKey;
         }
-        OpenDetail(postId);
+        OpenDetail(postId, openPreview: false, countView: false);
         SyncSelection(_returnSection);
         if (isNew)
         {
@@ -208,15 +307,25 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnUploadCancelled()
     {
+        if (HasUnsavedUploadChanges)
+        {
+            PromptDiscardChanges(ExecuteUploadCancel);
+            return;
+        }
+        ExecuteUploadCancel();
+    }
+
+    private void ExecuteUploadCancel()
+    {
         if (_editingPostId is { } id)
         {
             _editingPostId = null;
-            OpenDetail(id);
+            OpenDetail(id, openPreview: false, countView: false);
             SyncSelection(_returnSection);
         }
         else
         {
-            Navigate(_returnSection);
+            NavigateCore(_returnSection);
         }
     }
 
@@ -244,6 +353,20 @@ public sealed partial class MainViewModel : ObservableObject
         Favorites.Refresh();
     }
 
+    private void OnTagRequested(string tag)
+    {
+        var targetSection = _returnSection is FavoritesKey ? FavoritesKey : LibraryKey;
+        NavigateCore(targetSection);
+        if (targetSection == FavoritesKey)
+        {
+            Favorites.FilterByTag(tag);
+        }
+        else
+        {
+            Library.FilterByTag(tag);
+        }
+    }
+
     private void OnDataChanged()
     {
         Library.Refresh();
@@ -267,5 +390,14 @@ public sealed partial class MainViewModel : ObservableObject
     public void StartAutoUpdateCheck()
     {
         _ = Update.StartUpAsync();
+    }
+
+    private static void DisposeDeferred(IDisposable? resource)
+    {
+        if (resource is null)
+        {
+            return;
+        }
+        Dispatcher.UIThread.Post(resource.Dispose, DispatcherPriority.Background);
     }
 }

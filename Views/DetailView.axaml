@@ -57,6 +57,13 @@
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="IsPressScaleEnabled" Value="False" />
         </Style>
+        <Style Selector="arc|Button.detail-tag">
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="Padding" Value="9,2" />
+            <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+            <Setter Property="IsPressScaleEnabled" Value="False" />
+        </Style>
     </UserControl.Styles>
 
     <Grid>
@@ -115,7 +122,13 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="x:String">
-                                <arc:Badge Size="Small" Content="{Binding}" />
+                                <arc:Button Classes="detail-tag"
+                                            Variant="Secondary"
+                                            Size="Small"
+                                            Content="{Binding}"
+                                            arc:Tooltip.Tip="点击按此标签筛选"
+                                            Command="{Binding $parent[views:DetailView].((vm:DetailViewModel)DataContext).SelectTagCommand}"
+                                            CommandParameter="{Binding}" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -163,6 +176,12 @@
                                 <TextBlock Text="导出 .sas" VerticalAlignment="Center" />
                             </StackPanel>
                         </arc:Button>
+                        <arc:Button Variant="Secondary" Click="OnExportPackage">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <lucide:LucideIcon Kind="Package" Size="15" />
+                                <TextBlock Text="导出代码包" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
                         <arc:Button Variant="Danger" Command="{Binding OpenDeleteDialogCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="7">
                                 <lucide:LucideIcon Kind="Trash2" Size="15" />
@@ -193,16 +212,35 @@
                                                        VerticalAlignment="Center" />
                                             <arc:Badge Size="Small" Content="SAS" />
                                         </StackPanel>
-                                        <arc:Button Grid.Column="1"
-                                                    Variant="Ghost"
-                                                    Size="Small"
-                                                    Click="OnCopyCode"
-                                                    AutomationProperties.Name="复制代码">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <lucide:LucideIcon Kind="Copy" Size="14" />
-                                                <TextBlock Text="复制代码" VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </arc:Button>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                            <arc:Button Variant="Ghost"
+                                                        Size="Small"
+                                                        Click="OnOpenCodeSearch"
+                                                        AutomationProperties.Name="代码内查找">
+                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                    <lucide:LucideIcon Kind="Search" Size="14" />
+                                                    <TextBlock Text="查找" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </arc:Button>
+                                            <arc:Button Variant="Ghost"
+                                                        Size="Small"
+                                                        Command="{Binding ToggleWordWrapCommand}"
+                                                        AutomationProperties.Name="切换自动换行">
+                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                    <lucide:LucideIcon Kind="WrapText" Size="14" />
+                                                    <TextBlock Text="{Binding WordWrapLabel}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </arc:Button>
+                                            <arc:Button Variant="Ghost"
+                                                        Size="Small"
+                                                        Click="OnCopyCode"
+                                                        AutomationProperties.Name="复制代码">
+                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                    <lucide:LucideIcon Kind="Copy" Size="14" />
+                                                    <TextBlock Text="复制代码" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </arc:Button>
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                                 <controls:SasCodeEditor x:Name="CodeEditor"
@@ -211,7 +249,7 @@
                                                         IsReadOnly="True"
                                                         Height="{Binding CodeHeight}"
                                                         ShowLineNumbers="True"
-                                                        WordWrap="False"
+                                                        WordWrap="{Binding IsWordWrap}"
                                                         Padding="10,8,0,8"
                                                         FontSize="13"
                                                         AutomationProperties.Name="SAS 代码" />
@@ -253,7 +291,7 @@
                                             ClipToBounds="True"
                                             Background="{arc:ArcDesignTokenResource SurfaceMuted}">
                                         <Grid>
-                                            <Image Source="{Binding CoverImage.Bitmap}" Stretch="UniformToFill" />
+                                            <Image Source="{Binding CoverImage.Bitmap}" Stretch="Uniform" />
                                             <Border HorizontalAlignment="Right"
                                                     VerticalAlignment="Bottom"
                                                     Margin="10"

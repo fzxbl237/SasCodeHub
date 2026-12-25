@@ -55,10 +55,12 @@ public sealed record PostQuery(
     string? SearchText = null,
     string? Category = null,
     string Sort = PostSortKeys.Updated,
-    bool FavoritesOnly = false);
+    bool FavoritesOnly = false,
+    string? Tag = null);
 
 public static class PostSortKeys
 {
+    public const string Relevance = "relevance";
     public const string Updated = "updated";
     public const string Newest = "newest";
     public const string Views = "views";

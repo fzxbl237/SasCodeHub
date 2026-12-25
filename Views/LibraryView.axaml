@@ -37,6 +37,18 @@
             <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
+        <Style Selector="arc|Button.tag-chip">
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+            <Setter Property="IsPressScaleEnabled" Value="False" />
+        </Style>
+        <Style Selector="arc|Button.tag-chip.active">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+        </Style>
     </UserControl.Styles>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -92,7 +104,8 @@
             <Border Classes="panel" Padding="16,14">
                 <StackPanel Spacing="10">
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                        <arc:SearchField Label="搜索 SAS 代码"
+                        <arc:SearchField x:Name="SearchBox"
+                                         Label="搜索 SAS 代码"
                                          IsLabelVisible="False"
                                          Placeholder="{Binding SearchPlaceholder}"
                                          Text="{Binding SearchText, Mode=TwoWay}" />
@@ -109,6 +122,31 @@
                                     Placeholder="排序方式"
                                     AutomationProperties.Name="排序方式" />
                     </Grid>
+                    <!-- Popular tag quick filters -->
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasPopularTags}">
+                        <TextBlock Text="热门标签"
+                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                   Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                   VerticalAlignment="Center" />
+                        <ItemsControl ItemsSource="{Binding PopularTags}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TagFilterViewModel">
+                                    <arc:Button Classes="tag-chip"
+                                                Classes.active="{Binding IsSelected}"
+                                                Variant="Secondary"
+                                                Size="Small"
+                                                Content="{Binding DisplayLabel}"
+                                                Command="{Binding $parent[views:LibraryView].((vm:LibraryViewModel)DataContext).ToggleTagCommand}"
+                                                CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <TextBlock Text="{Binding ResultSummary}"
                                    FontSize="{arc:ArcDesignTokenResource TypeSM}"
@@ -171,21 +209,52 @@
                                   Description="{Binding ShortSummary}"
                                   Meta="{Binding MetaLine}"
                                   Status="{Binding UpdatedText}"
+                                  Cursor="Hand"
+                                  PointerPressed="OnCardPointerPressed"
                                   HorizontalAlignment="Stretch"
                                   VerticalAlignment="Top">
                             <controls:Card.Media>
                                 <Border Height="212"
-                                        Background="#F4F5F9"
+                                        Background="{arc:ArcDesignTokenResource SurfaceMuted}"
                                         ClipToBounds="True">
                                     <Grid>
                                         <!-- Crops the built-in charts' page frame so the chart paper fills the cover edge to edge. -->
-                                        <Border>
+                                        <Border IsVisible="{Binding HasCover}">
                                             <Border.Background>
                                                 <ImageBrush Source="{Binding Cover}"
                                                             Stretch="Uniform"
                                                             SourceRect="{Binding CoverSourceRect}" />
                                             </Border.Background>
                                         </Border>
+                                        <!-- Code-only fallback cover when a SAS script has no output image. -->
+                                        <StackPanel IsVisible="{Binding !HasCover}"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Center"
+                                                    Spacing="8"
+                                                    Margin="20">
+                                            <Border Width="48"
+                                                    Height="48"
+                                                    CornerRadius="14"
+                                                    Background="{arc:ArcDesignTokenResource AccentSubtle}"
+                                                    HorizontalAlignment="Center">
+                                                <lucide:LucideIcon Kind="CodeXml"
+                                                                   Size="22"
+                                                                   Foreground="{arc:ArcDesignTokenResource AccentStrong}"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center" />
+                                            </Border>
+                                            <TextBlock Text="{Binding FileName}"
+                                                       FontFamily="{DynamicResource SasMonoFontFamily}"
+                                                       FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                       HorizontalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding CompactStatsText}"
+                                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                       Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                       HorizontalAlignment="Center" />
+                                        </StackPanel>
                                         <Border HorizontalAlignment="Right"
                                                 VerticalAlignment="Top"
                                                 Margin="10"
@@ -229,7 +298,12 @@
                                             <StackPanel Orientation="Horizontal" Spacing="5">
                                                 <lucide:LucideIcon Kind="Image"
                                                                    Size="13"
-                                                                   Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                                                                   Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                                                   IsVisible="{Binding HasCover}" />
+                                                <lucide:LucideIcon Kind="CodeXml"
+                                                                   Size="13"
+                                                                   Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                                                   IsVisible="{Binding !HasCover}" />
                                                 <TextBlock Text="{Binding CoverBadge}"
                                                            FontSize="{arc:ArcDesignTokenResource TypeXS}"
                                                            Foreground="{arc:ArcDesignTokenResource Foreground}" />
@@ -238,6 +312,23 @@
                                     </Grid>
                                 </Border>
                             </controls:Card.Media>
+                            <StackPanel Spacing="8" Margin="0,12,0,0">
+                                <ItemsControl ItemsSource="{Binding VisibleTags}" IsVisible="{Binding HasVisibleTags}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel ItemSpacing="5" LineSpacing="5" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <arc:Badge Size="Small" Content="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding CompactStatsText}"
+                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                           Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                            </StackPanel>
                             <controls:Card.Avatar>
                                 <arc:Avatar DisplayName="{Binding Author}" Size="Small" />
                             </controls:Card.Avatar>
@@ -250,6 +341,7 @@
                                                 CommandParameter="{Binding}" />
                                     <arc:Button Variant="Secondary"
                                                 Size="Small"
+                                                IsVisible="{Binding HasCover}"
                                                 AutomationProperties.Name="预览输出图片"
                                                 Command="{Binding $parent[views:LibraryView].((vm:LibraryViewModel)DataContext).PreviewPostCommand}"
                                                 CommandParameter="{Binding}">

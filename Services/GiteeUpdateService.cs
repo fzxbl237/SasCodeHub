@@ -3,8 +3,10 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using SasCodeHub.Data;
 using SasCodeHub.Models;
@@ -100,6 +102,11 @@ public sealed class GiteeUpdateService : IUpdateService, IDisposable
         {
             throw new InvalidOperationException("该版本未附带可下载的 Windows 程序包，请前往 Gitee Release 页面手动下载。");
         }
+        if (!Uri.TryCreate(asset.DownloadUrl, UriKind.Absolute, out var downloadUri) ||
+            !string.Equals(downloadUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("更新包下载地址不是有效的 HTTPS 链接，已中止下载。");
+        }
 
         var safeTag = SanitizePathSegment(release.TagName);
         var safeFileName = SanitizeFileName(asset.Name);
@@ -108,6 +115,19 @@ public sealed class GiteeUpdateService : IUpdateService, IDisposable
 
         var finalPath = Path.Combine(targetDir, safeFileName);
         var partPath = finalPath + ".part";
+        var expectedSha256 = TryExtractExpectedSha256(release.Body, asset.Name);
+
+        if (File.Exists(finalPath))
+        {
+            var existingLength = new FileInfo(finalPath).Length;
+            var sizeMatches = existingLength > 0 && (asset.Size is null or <= 0 || existingLength == asset.Size.Value);
+            if (sizeMatches && (expectedSha256 is null || await VerifyFileSha256Async(finalPath, expectedSha256, cancellationToken).ConfigureAwait(false)))
+            {
+                progress?.Report(new UpdateDownloadProgress(existingLength, existingLength, 100d, 0));
+                return finalPath;
+            }
+            TryDeleteFile(finalPath);
+        }
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(DownloadTimeout);
@@ -164,6 +184,11 @@ public sealed class GiteeUpdateService : IUpdateService, IDisposable
                 }
 
                 progress?.Report(CreateProgress(downloaded, totalBytes ?? downloaded, watch.Elapsed.TotalSeconds));
+            }
+
+            if (expectedSha256 is not null && !await VerifyFileSha256Async(partPath, expectedSha256, ct).ConfigureAwait(false))
+            {
+                throw new InvalidOperationException("更新包 SHA-256 校验未通过，文件可能已损坏或被篡改，已中止安装。");
             }
 
             File.Move(partPath, finalPath, overwrite: true);
@@ -270,9 +295,20 @@ public sealed class GiteeUpdateService : IUpdateService, IDisposable
                 return;
             }
 
-            foreach (var dir in Directory.EnumerateDirectories(_updatesRoot, "stage-*"))
+            foreach (var dir in Directory.EnumerateDirectories(_updatesRoot))
             {
-                TryDeleteDirectory(dir);
+                var name = Path.GetFileName(dir);
+                if (name.StartsWith("stage-", StringComparison.OrdinalIgnoreCase))
+                {
+                    TryDeleteDirectory(dir);
+                    continue;
+                }
+
+                // Remove cached download folders for releases already installed (version <= CurrentVersion).
+                if (AppVersion.TryParse(name, out var dirVersion) && dirVersion <= CurrentVersion)
+                {
+                    TryDeleteDirectory(dir);
+                }
             }
         }
         catch
@@ -434,7 +470,7 @@ public sealed class GiteeUpdateService : IUpdateService, IDisposable
             var dto = await JsonSerializer.DeserializeAsync(stream, GiteeReleaseJsonContext.Default.GiteeReleaseDto, cancellationToken)
                 .ConfigureAwait(false);
             var mapped = MapRelease(dto, RepositoryOwner, RepositoryName);
-            if (mapped is not null)
+            if (mapped is not null && !mapped.IsPrerelease)
             {
                 return mapped;
             }
@@ -913,7 +949,39 @@ public sealed class GiteeUpdateService : IUpdateService, IDisposable
         {
             return new AppVersion(asmVersion.Major, asmVersion.Minor, Math.Max(0, asmVersion.Build), Math.Max(0, asmVersion.Revision));
         }
-        return new AppVersion(0, 0, 2);
+        return new AppVersion(0, 0, 3);
+    }
+
+    internal static string? TryExtractExpectedSha256(string? releaseBody, string assetFileName)
+    {
+        if (string.IsNullOrWhiteSpace(releaseBody))
+        {
+            return null;
+        }
+
+        var escapedName = Regex.Escape(assetFileName);
+        var namedMatch = Regex.Match(
+            releaseBody,
+            $@"(?:sha-?256[^\r\n]*?{escapedName}|{escapedName})[^\r\n]*?([0-9a-fA-F]{{64}})|([0-9a-fA-F]{{64}})\s+\*?{escapedName}",
+            RegexOptions.IgnoreCase);
+        if (namedMatch.Success)
+        {
+            return (namedMatch.Groups[1].Success ? namedMatch.Groups[1].Value : namedMatch.Groups[2].Value).ToLowerInvariant();
+        }
+
+        var genericMatch = Regex.Match(
+            releaseBody,
+            @"sha-?256\s*[:=]\s*`?([0-9a-fA-F]{64})`?",
+            RegexOptions.IgnoreCase);
+        return genericMatch.Success ? genericMatch.Groups[1].Value.ToLowerInvariant() : null;
+    }
+
+    private static async Task<bool> VerifyFileSha256Async(string filePath, string expectedHex, CancellationToken cancellationToken)
+    {
+        await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+        var hash = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
+        var actualHex = Convert.ToHexString(hash);
+        return string.Equals(actualHex, expectedHex, StringComparison.OrdinalIgnoreCase);
     }
 
     private static (string Owner, string Repo) ResolveRepository(string? owner, string? repo)

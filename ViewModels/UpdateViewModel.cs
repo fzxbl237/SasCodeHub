@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SasCodeHub.Data;
@@ -188,6 +189,23 @@ public sealed partial class UpdateViewModel : ObservableObject
     }
 
     partial void OnShowUpdateIndicatorChanged(bool value) => IndicatorChanged?.Invoke();
+
+    partial void OnIsDialogOpenChanged(bool value)
+    {
+        if (value)
+        {
+            return;
+        }
+        if (IsInstalling)
+        {
+            // Keep progress visible while preparing the updater and shutting down.
+            Dispatcher.UIThread.Post(() => IsDialogOpen = true, DispatcherPriority.Input);
+        }
+        else if (IsDownloading)
+        {
+            UiFeedback.Info("更新正在后台下载", "可随时点击顶栏的更新进度按钮重新打开弹窗。");
+        }
+    }
 
     /// <summary>Cleans old staging files and triggers a non-blocking check if auto-check is enabled.</summary>
     public async Task StartUpAsync()

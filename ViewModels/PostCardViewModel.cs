@@ -7,7 +7,7 @@ using SasCodeHub.Services;
 namespace SasCodeHub.ViewModels;
 
 /// <summary>One card in the library grid, with its cover image already decoded for the UI.</summary>
-public sealed partial class PostCardViewModel : ObservableObject
+public sealed partial class PostCardViewModel : ObservableObject, IDisposable
 {
     /// <summary>
     /// The built-in report charts are drawn on a 1200x760 canvas with a 20px page frame around the rounded paper.
@@ -34,10 +34,10 @@ public sealed partial class PostCardViewModel : ObservableObject
         ImageCount = post.ImageCount;
         LineCount = post.LineCount;
         IsFavorite = post.IsFavorite;
-        UpdatedText = ImageLoader.RelativeTime(post.UpdatedAt, now);        CreatedText = post.CreatedAt.ToString("yyyy-MM-dd");
-        Cover = ImageLoader.TryDecode(card.CoverImage);
+        UpdatedText = ImageLoader.RelativeTime(post.UpdatedAt, now);
+        CreatedText = post.CreatedAt.ToString("yyyy-MM-dd");
+        Cover = ImageLoader.TryDecode(card.CoverImage, maxDecodeWidth: 1280);
         CoverSourceRect = Cover is { PixelSize.Width: 1200, PixelSize.Height: 760 } ? ReportCoverCrop : FullCover;
-        CoverBytes = card.CoverImage;
     }
 
     public string Id { get; }
@@ -81,20 +81,24 @@ public sealed partial class PostCardViewModel : ObservableObject
     /// <summary>Source rectangle of <see cref="Cover"/> drawn on the card, cropping the built-in charts' page frame.</summary>
     public RelativeRect CoverSourceRect { get; }
 
-    public byte[]? CoverBytes { get; }
-
     public bool HasCover => Cover is not null;
+
+    public bool HasVisibleTags => VisibleTags.Count > 0;
 
     public string PreviewLabel => $"预览输出（{ImageCount}）";
 
     public string MetaText => $"{Author} · {UpdatedText}";
 
+    public string CompactStatsText => $"{Views} 次浏览 · {LineCount} 行";
+
     public string StatsText => $"{Views} 次浏览 · {ImageCount} 张输出 · {LineCount} 行";
 
-    public string CoverBadge => $"{ImageCount} 张输出";
+    public string CoverBadge => ImageCount > 0 ? $"{ImageCount} 张输出" : "纯代码";
 
     partial void OnIsFavoriteChanged(bool value)
     {
         OnPropertyChanged(nameof(FavoriteActionLabel));
     }
+
+    public void Dispose() => Cover?.Dispose();
 }

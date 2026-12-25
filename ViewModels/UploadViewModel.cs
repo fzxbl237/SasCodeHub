@@ -1,14 +1,17 @@
 using System.Collections.ObjectModel;
+using System.Text;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SasCodeHub.Models;
 using SasCodeHub.Services;
+using SasCodeHub.Settings;
 
 namespace SasCodeHub.ViewModels;
 
 /// <summary>An output image staged in the upload form, with a live caption and cover state.</summary>
-public sealed partial class ImageDraftViewModel : ObservableObject
+public sealed partial class ImageDraftViewModel : ObservableObject, IDisposable
 {
     public ImageDraftViewModel(ImageDraft draft, int index)
     {
@@ -16,7 +19,7 @@ public sealed partial class ImageDraftViewModel : ObservableObject
         FileName = draft.FileName;
         ContentType = draft.ContentType;
         Data = draft.Data;
-        Bitmap = ImageLoader.TryDecode(draft.Data);
+        Bitmap = ImageLoader.TryDecode(draft.Data, maxDecodeWidth: 800);
         _caption = string.IsNullOrWhiteSpace(draft.Caption) ? $"输出图表 {index + 1}" : draft.Caption;
         _index = index;
         _isCover = index == 0;
@@ -43,6 +46,12 @@ public sealed partial class ImageDraftViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowSetCover))]
     private bool _isCover;
 
+    [ObservableProperty]
+    private bool _canMoveUp;
+
+    [ObservableProperty]
+    private bool _canMoveDown;
+
     public bool ShowSetCover => !IsCover;
 
     public string NumberText => $"图 {Index + 1}";
@@ -57,12 +66,15 @@ public sealed partial class ImageDraftViewModel : ObservableObject
         Caption = Caption.Trim(),
         Data = Data
     };
+
+    public void Dispose() => Bitmap?.Dispose();
 }
 
 /// <summary>The upload/edit form: validates fields, stages images and saves the post through both databases.</summary>
 public sealed partial class UploadViewModel : ObservableObject
 {
     private readonly IPostService _posts;
+    private string _cleanSnapshot = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Heading))]
@@ -110,6 +122,9 @@ public sealed partial class UploadViewModel : ObservableObject
     private string? _codeError;
 
     [ObservableProperty]
+    private string? _notesError;
+
+    [ObservableProperty]
     private string? _imagesError;
 
     [ObservableProperty]
@@ -124,21 +139,32 @@ public sealed partial class UploadViewModel : ObservableObject
     [ObservableProperty]
     private bool _isBusy;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WordWrapLabel))]
+    private bool _isWordWrap;
+
+    public string WordWrapLabel => IsWordWrap ? "取消换行" : "自动换行";
+
     public UploadViewModel(IPostService posts)
     {
         _posts = posts;
         Images.CollectionChanged += (_, _) => UpdateImageState();
         UpdateImageState();
+        MarkClean();
     }
 
     public ObservableCollection<ImageDraftViewModel> Images { get; } = [];
 
-    public IReadOnlyList<string> CategoryOptions { get; } =
+    public ObservableCollection<string> CategoryOptions { get; } =
     [
         "统计分析", "生存分析", "回归建模", "临床试验", "统计建模", "数据可视化", "肿瘤分析", "数据清洗", "宏与自动化"
     ];
 
-    public IReadOnlyList<string> SasVersionOptions { get; } = ["SAS 9.4", "SAS 9.4 M7", "SAS Viya 4"];
+    public ObservableCollection<string> SasVersionOptions { get; } = ["SAS 9.4", "SAS 9.4 M7", "SAS Viya 4"];
+
+    public bool HasUnsavedChanges => !string.Equals(BuildSnapshot(), _cleanSnapshot, StringComparison.Ordinal);
+
+    public void MarkClean() => _cleanSnapshot = BuildSnapshot();
 
     public string Heading => IsEditMode ? "编辑 SAS 代码" : "上传 SAS 代码";
 
@@ -156,7 +182,7 @@ public sealed partial class UploadViewModel : ObservableObject
 
     public bool HasGeneralError => !string.IsNullOrEmpty(GeneralError);
 
-    public string ImagesHint => $"支持 PNG、JPG、WebP、BMP 或 GIF，单张不超过 8 MB，最多 {PostService.MaxImages} 张。第一张图片作为卡片封面。";
+    public string ImagesHint => $"选填，支持 PNG、JPG、WebP、BMP 或 GIF，单张不超过 8 MB，最多 {PostService.MaxImages} 张。第一张作为卡片封面，不上传则展示代码风格封面。";
 
     public event Action<string, bool>? Saved;
 
@@ -165,9 +191,17 @@ public sealed partial class UploadViewModel : ObservableObject
     partial void OnCodeChanged(string value)
     {
         OnPropertyChanged(nameof(CodeStats));
-        if (!string.IsNullOrEmpty(CodeError) && !string.IsNullOrWhiteSpace(value))
+        if (!string.IsNullOrEmpty(CodeError) && !string.IsNullOrWhiteSpace(value) && value.Trim().Length <= PostService.MaxCodeChars)
         {
             CodeError = null;
+        }
+    }
+
+    partial void OnNotesChanged(string value)
+    {
+        if (!string.IsNullOrEmpty(NotesError) && value.Trim().Length <= 4000)
+        {
+            NotesError = null;
         }
     }
 
@@ -197,16 +231,17 @@ public sealed partial class UploadViewModel : ObservableObject
         EditingPostId = null;
         Title = string.Empty;
         Summary = string.Empty;
-        Author = "数据分析师";
+        Author = string.IsNullOrWhiteSpace(AppSettings.Current.DefaultAuthor) ? "数据分析师" : AppSettings.Current.DefaultAuthor.Trim();
         Category = "统计分析";
         TagsText = string.Empty;
         FileName = "program.sas";
         Code = string.Empty;
         Notes = string.Empty;
         SasVersion = "SAS 9.4";
-        Images.Clear();
+        ClearImagesWithDispose();
         ClearErrors();
         UpdateImageState();
+        MarkClean();
     }
 
     public void BeginEdit(PostDetail detail)
@@ -218,13 +253,16 @@ public sealed partial class UploadViewModel : ObservableObject
         Title = post.Title;
         Summary = post.Summary;
         Author = post.Author;
+        EnsureOption(CategoryOptions, post.Category);
         Category = post.Category;
         TagsText = string.Join(", ", post.Tags);
         FileName = string.IsNullOrWhiteSpace(doc.FileName) ? post.FileName : doc.FileName;
         Code = doc.Code;
         Notes = doc.Notes;
-        SasVersion = string.IsNullOrWhiteSpace(doc.SasVersion) ? "SAS 9.4" : doc.SasVersion;
-        Images.Clear();
+        var sasVersion = string.IsNullOrWhiteSpace(doc.SasVersion) ? "SAS 9.4" : doc.SasVersion;
+        EnsureOption(SasVersionOptions, sasVersion);
+        SasVersion = sasVersion;
+        ClearImagesWithDispose();
         var index = 0;
         foreach (var image in detail.Images)
         {
@@ -237,8 +275,9 @@ public sealed partial class UploadViewModel : ObservableObject
                 Data = image.Data
             }, index++));
         }
+        ReindexImages();
         ClearErrors();
-        UpdateImageState();
+        MarkClean();
     }
 
     public bool AddImage(byte[] data, string fileName, string contentType)
@@ -273,11 +312,12 @@ public sealed partial class UploadViewModel : ObservableObject
             Data = data
         };
         Images.Add(new ImageDraftViewModel(draft, Images.Count));
+        ReindexImages();
         ImagesError = null;
         return true;
     }
 
-    public void AddCodeFile(string fileName, string content)
+    public void AddCodeFile(string fileName, string content, string? encodingName = null)
     {
         if (string.IsNullOrWhiteSpace(content))
         {
@@ -295,7 +335,43 @@ public sealed partial class UploadViewModel : ObservableObject
             }
         }
         CodeError = null;
-        UiFeedback.Info("已导入 SAS 文件", $"{FileName} · {PostService.CountLines(Code)} 行代码");
+        var encodingSuffix = string.IsNullOrWhiteSpace(encodingName) ? string.Empty : $" · {encodingName}";
+        UiFeedback.Info("已导入 SAS 文件", $"{FileName} · {PostService.CountLines(Code)} 行代码{encodingSuffix}");
+    }
+
+    [RelayCommand]
+    private void ToggleWordWrap() => IsWordWrap = !IsWordWrap;
+
+    [RelayCommand]
+    private void MoveImageUp(ImageDraftViewModel? image)
+    {
+        if (image is null)
+        {
+            return;
+        }
+        var index = Images.IndexOf(image);
+        if (index <= 0)
+        {
+            return;
+        }
+        Images.Move(index, index - 1);
+        ReindexImages();
+    }
+
+    [RelayCommand]
+    private void MoveImageDown(ImageDraftViewModel? image)
+    {
+        if (image is null)
+        {
+            return;
+        }
+        var index = Images.IndexOf(image);
+        if (index < 0 || index >= Images.Count - 1)
+        {
+            return;
+        }
+        Images.Move(index, index + 1);
+        ReindexImages();
     }
 
     [RelayCommand]
@@ -305,7 +381,10 @@ public sealed partial class UploadViewModel : ObservableObject
         {
             return;
         }
-        Images.Remove(image);
+        if (Images.Remove(image))
+        {
+            DisposeImagesDeferred([image]);
+        }
         ReindexImages();
         ImagesError = null;
     }
@@ -358,11 +437,13 @@ public sealed partial class UploadViewModel : ObservableObject
             if (IsEditMode && EditingPostId is { } id)
             {
                 _posts.Update(id, draft);
+                MarkClean();
                 Saved?.Invoke(id, false);
             }
             else
             {
                 var created = _posts.Create(draft);
+                MarkClean();
                 Saved?.Invoke(created.Id, true);
             }
         }
@@ -399,9 +480,13 @@ public sealed partial class UploadViewModel : ObservableObject
         {
             CodeError = "请粘贴 SAS 代码，或点击“导入 .sas 文件”。";
         }
-        if (Images.Count == 0)
+        else if (Code.Trim().Length > PostService.MaxCodeChars)
         {
-            ImagesError = "请至少上传一张 SAS 运行输出的图片，卡片和详情页会展示它。";
+            CodeError = "SAS 代码不能超过 30 万个字符。";
+        }
+        if (Notes.Trim().Length > 4000)
+        {
+            NotesError = "分析说明不能超过 4000 个字符。";
         }
         if (Images.Count > PostService.MaxImages)
         {
@@ -414,6 +499,7 @@ public sealed partial class UploadViewModel : ObservableObject
         return string.IsNullOrEmpty(TitleError)
                && string.IsNullOrEmpty(SummaryError)
                && string.IsNullOrEmpty(CodeError)
+               && string.IsNullOrEmpty(NotesError)
                && string.IsNullOrEmpty(ImagesError)
                && string.IsNullOrEmpty(GeneralError);
     }
@@ -423,8 +509,65 @@ public sealed partial class UploadViewModel : ObservableObject
         TitleError = null;
         SummaryError = null;
         CodeError = null;
+        NotesError = null;
         ImagesError = null;
         GeneralError = null;
+    }
+
+    private void ClearImagesWithDispose()
+    {
+        if (Images.Count == 0)
+        {
+            return;
+        }
+        var oldImages = Images.ToList();
+        Images.Clear();
+        DisposeImagesDeferred(oldImages);
+    }
+
+    private static void DisposeImagesDeferred(IReadOnlyList<ImageDraftViewModel> images)
+    {
+        if (images.Count == 0)
+        {
+            return;
+        }
+        Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var image in images)
+            {
+                image.Dispose();
+            }
+        }, DispatcherPriority.Background);
+    }
+
+    private static void EnsureOption(ObservableCollection<string> options, string value)
+    {
+        if (!string.IsNullOrWhiteSpace(value) && !options.Contains(value))
+        {
+            options.Add(value);
+        }
+    }
+
+    private string BuildSnapshot()
+    {
+        var sb = new StringBuilder();
+        sb.Append(Title).Append('\0')
+          .Append(Summary).Append('\0')
+          .Append(Author).Append('\0')
+          .Append(Category).Append('\0')
+          .Append(TagsText).Append('\0')
+          .Append(FileName).Append('\0')
+          .Append(Code).Append('\0')
+          .Append(Notes).Append('\0')
+          .Append(SasVersion).Append('\0');
+        foreach (var image in Images)
+        {
+            sb.Append(image.Id ?? string.Empty).Append('|')
+              .Append(image.FileName).Append('|')
+              .Append(image.Caption).Append('|')
+              .Append(image.Data.Length).Append('\0');
+        }
+        return sb.ToString();
     }
 
     private void ReindexImages()
@@ -433,6 +576,8 @@ public sealed partial class UploadViewModel : ObservableObject
         {
             Images[i].Index = i;
             Images[i].IsCover = i == 0;
+            Images[i].CanMoveUp = i > 0;
+            Images[i].CanMoveDown = i < Images.Count - 1;
         }
         UpdateImageState();
     }

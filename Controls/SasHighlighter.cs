@@ -30,6 +30,12 @@ internal sealed class SasHighlighter
         _timer.Start();
     }
 
+    public void Cancel()
+    {
+        _version++;
+        _timer.Stop();
+    }
+
     private void OnTimerTick(object? sender, EventArgs e)
     {
         _timer.Stop();

@@ -1,11 +1,12 @@
 using Avalonia.Media.Imaging;
+using SkiaSharp;
 
 namespace SasCodeHub.Services;
 
 /// <summary>Small UI helpers shared by the view models.</summary>
 public static class ImageLoader
 {
-    public static Bitmap? TryDecode(byte[]? data)
+    public static Bitmap? TryDecode(byte[]? data, int? maxDecodeWidth = null)
     {
         if (data is null || data.Length == 0)
         {
@@ -13,6 +14,17 @@ public static class ImageLoader
         }
         try
         {
+            if (maxDecodeWidth is > 0)
+            {
+                using var probeStream = new MemoryStream(data, writable: false);
+                using var codec = SKCodec.Create(probeStream);
+                if (codec is not null && codec.Info.Width > maxDecodeWidth.Value)
+                {
+                    using var decodeStream = new MemoryStream(data, writable: false);
+                    return Bitmap.DecodeToWidth(decodeStream, maxDecodeWidth.Value, BitmapInterpolationMode.MediumQuality);
+                }
+            }
+
             using var stream = new MemoryStream(data, writable: false);
             return new Bitmap(stream);
         }

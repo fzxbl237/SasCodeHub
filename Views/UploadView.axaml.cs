@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -6,7 +5,6 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SasCodeHub.Controls;
 using SasCodeHub.Services;
@@ -16,11 +14,14 @@ namespace SasCodeHub.Views;
 
 public partial class UploadView : UserControl
 {
+    private const ulong MaxCodeFileBytes = 5 * 1024 * 1024;
     private TopLevel? _topLevel;
 
     public UploadView()
     {
         InitializeComponent();
+        RootGrid.AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        RootGrid.AddHandler(DragDrop.DropEvent, OnDrop);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -28,13 +29,6 @@ public partial class UploadView : UserControl
         base.OnAttachedToVisualTree(e);
         _topLevel = TopLevel.GetTopLevel(this);
         _topLevel?.AddHandler(KeyDownEvent, OnTopLevelKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (IsEffectivelyVisible && DataContext is UploadViewModel)
-            {
-                ImagesPanel.Focus();
-            }
-        }, DispatcherPriority.Input);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -43,6 +37,8 @@ public partial class UploadView : UserControl
         _topLevel = null;
         base.OnDetachedFromVisualTree(e);
     }
+
+    private void OnOpenCodeSearch(object? sender, RoutedEventArgs e) => CodeEditor.OpenSearch();
 
     private void OnTopLevelKeyDown(object? sender, KeyEventArgs e)
     {
@@ -54,8 +50,41 @@ public partial class UploadView : UserControl
         {
             return;
         }
+        if (_topLevel?.DataContext is MainViewModel { HasAnyModalOpen: true })
+        {
+            return;
+        }
         e.Handled = true;
         _ = PasteImageFromClipboardAsync();
+    }
+
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        var files = e.DataTransfer.TryGetFiles();
+        if (files is not null && files.Length > 0)
+        {
+            e.DragEffects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+        else
+        {
+            e.DragEffects = DragDropEffects.None;
+        }
+    }
+
+    private async void OnDrop(object? sender, DragEventArgs e)
+    {
+        if (DataContext is not UploadViewModel vm)
+        {
+            return;
+        }
+        var items = e.DataTransfer.TryGetFiles();
+        if (items is null || items.Length == 0)
+        {
+            return;
+        }
+        e.Handled = true;
+        await ImportStorageItemsAsync(vm, items, fromDrop: true);
     }
 
     private void OnImagesPanelPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -99,13 +128,7 @@ public partial class UploadView : UserControl
                     }
                 ]
             });
-            foreach (var file in files)
-            {
-                await using var stream = await file.OpenReadAsync();
-                using var buffer = new MemoryStream();
-                await stream.CopyToAsync(buffer);
-                vm.AddImage(buffer.ToArray(), file.Name, ContentTypeOf(file.Name));
-            }
+            await ImportImageFilesAsync(vm, files);
         }
         catch (Exception ex)
         {
@@ -147,27 +170,7 @@ public partial class UploadView : UserControl
             var files = await clipboard.TryGetFilesAsync();
             if (files is not null)
             {
-                var added = 0;
-                foreach (var file in files)
-                {
-                    if (file is not IStorageFile storageFile)
-                    {
-                        continue;
-                    }
-                    var fileName = storageFile.Name;
-                    var extension = Path.GetExtension(fileName).ToLowerInvariant();
-                    if (extension is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp" or ".gif"))
-                    {
-                        continue;
-                    }
-                    await using var stream = await storageFile.OpenReadAsync();
-                    using var buffer = new MemoryStream();
-                    await stream.CopyToAsync(buffer);
-                    if (vm.AddImage(buffer.ToArray(), fileName, ContentTypeOf(fileName)))
-                    {
-                        added++;
-                    }
-                }
+                var added = await ImportImageFilesAsync(vm, files.OfType<IStorageFile>());
                 if (added > 0)
                 {
                     UiFeedback.Success("已粘贴图片", $"已从剪贴板添加 {added} 张图片。");
@@ -205,17 +208,101 @@ public partial class UploadView : UserControl
             {
                 return;
             }
-            var file = files[0];
-            await using var stream = await file.OpenReadAsync();
-            using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-            var text = await reader.ReadToEndAsync();
-            vm.AddCodeFile(file.Name, text);
+            await ImportCodeFileAsync(vm, files[0]);
         }
         catch (Exception ex)
         {
             UiFeedback.Error("无法导入代码文件", ex.Message);
         }
     }
+
+    private async Task ImportStorageItemsAsync(UploadViewModel vm, IEnumerable<IStorageItem> items, bool fromDrop)
+    {
+        var addedImages = 0;
+        var importedCode = false;
+
+        foreach (var item in items)
+        {
+            if (item is not IStorageFile file)
+            {
+                continue;
+            }
+            var ext = Path.GetExtension(file.Name).ToLowerInvariant();
+            if (ext is ".sas" or ".txt")
+            {
+                await ImportCodeFileAsync(vm, file);
+                importedCode = true;
+            }
+            else if (IsImageExtension(ext))
+            {
+                if (await TryAddImageFileAsync(vm, file))
+                {
+                    addedImages++;
+                }
+            }
+        }
+
+        if (fromDrop)
+        {
+            if (addedImages > 0)
+            {
+                UiFeedback.Success("已拖入输出图片", $"已添加 {addedImages} 张输出图片。");
+            }
+            else if (!importedCode)
+            {
+                UiFeedback.Info("未识别到支持的文件", "可拖入 .sas / .txt 代码文件或 PNG / JPG / WebP / BMP / GIF 图片。");
+            }
+        }
+    }
+
+    private static async Task<int> ImportImageFilesAsync(UploadViewModel vm, IEnumerable<IStorageFile> files)
+    {
+        var added = 0;
+        foreach (var file in files)
+        {
+            if (!IsImageExtension(Path.GetExtension(file.Name).ToLowerInvariant()))
+            {
+                continue;
+            }
+            if (await TryAddImageFileAsync(vm, file))
+            {
+                added++;
+            }
+        }
+        return added;
+    }
+
+    private static async Task<bool> TryAddImageFileAsync(UploadViewModel vm, IStorageFile file)
+    {
+        var props = await file.GetBasicPropertiesAsync();
+        if (props.Size is > PostService.MaxImageBytes)
+        {
+            vm.ImagesError = $"图片“{file.Name}”大小为 {ImageLoader.FormatBytes((long)props.Size.Value)}，超过 8 MB 限制，请压缩后再上传。";
+            return false;
+        }
+        await using var stream = await file.OpenReadAsync();
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer);
+        return vm.AddImage(buffer.ToArray(), file.Name, ContentTypeOf(file.Name));
+    }
+
+    private static async Task ImportCodeFileAsync(UploadViewModel vm, IStorageFile file)
+    {
+        var props = await file.GetBasicPropertiesAsync();
+        if (props.Size is > MaxCodeFileBytes)
+        {
+            vm.CodeError = $"代码文件“{file.Name}”过大，请选择不超过 5 MB 的 .sas 文本文件。";
+            return;
+        }
+        await using var stream = await file.OpenReadAsync();
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer);
+        var text = SasEncodingHelper.Decode(buffer.ToArray(), out var encodingName);
+        vm.AddCodeFile(file.Name, text, encodingName);
+    }
+
+    private static bool IsImageExtension(string ext) =>
+        ext is ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp" or ".gif";
 
     private static string ContentTypeOf(string fileName) => Path.GetExtension(fileName).ToLowerInvariant() switch
     {

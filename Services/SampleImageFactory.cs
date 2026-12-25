@@ -730,8 +730,14 @@ public static class SampleImageFactory
             foreach (var font in _fonts.Values) font.Dispose();
             Canvas.Dispose();
             _bitmap.Dispose();
-            _regular.Dispose();
-            _bold.Dispose();
+            if (!ReferenceEquals(_bold, _regular) && !ReferenceEquals(_bold, SKTypeface.Default))
+            {
+                _bold.Dispose();
+            }
+            if (!ReferenceEquals(_regular, SKTypeface.Default))
+            {
+                _regular.Dispose();
+            }
         }
     }
 }

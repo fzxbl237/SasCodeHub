@@ -7,7 +7,7 @@ using SasCodeHub.Services;
 namespace SasCodeHub.ViewModels;
 
 /// <summary>One image shown in the full-window preview overlay.</summary>
-public sealed partial class PreviewImageViewModel : ObservableObject
+public sealed partial class PreviewImageViewModel : ObservableObject, IDisposable
 {
     public PreviewImageViewModel(OutputImage image, int index)
     {
@@ -34,16 +34,27 @@ public sealed partial class PreviewImageViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isSelected;
+
+    public void Dispose() => Bitmap?.Dispose();
 }
 
 /// <summary>The output image lightbox: large preview, caption, thumbnails, previous/next and keyboard shortcuts.</summary>
-public sealed partial class PreviewViewModel : ObservableObject
+public sealed partial class PreviewViewModel : ObservableObject, IDisposable
 {
     [ObservableProperty]
     private int _selectedIndex;
 
     [ObservableProperty]
     private PreviewImageViewModel? _current;
+
+    [ObservableProperty]
+    private double _zoom = 1.0;
+
+    [ObservableProperty]
+    private double _panX;
+
+    [ObservableProperty]
+    private double _panY;
 
     public PreviewViewModel(PostDetail detail, int startIndex)
     {
@@ -74,7 +85,27 @@ public sealed partial class PreviewViewModel : ObservableObject
 
     public string FileMeta => Current is null ? string.Empty : $"{Current.FileName} · {ImageLoader.FormatBytes(Current.Data.Length)}";
 
+    public string ZoomPercentText => $"{Math.Round(Zoom * 100)}%";
+
+    public bool CanZoomOut => Zoom > 0.26;
+
+    public bool CanZoomIn => Zoom < 4.99;
+
+    public bool IsZoomed => Math.Abs(Zoom - 1.0) > 0.01 || Math.Abs(PanX) > 0.5 || Math.Abs(PanY) > 0.5;
+
     public event Action? CloseRequested;
+
+    partial void OnZoomChanged(double value)
+    {
+        OnPropertyChanged(nameof(ZoomPercentText));
+        OnPropertyChanged(nameof(CanZoomOut));
+        OnPropertyChanged(nameof(CanZoomIn));
+        OnPropertyChanged(nameof(IsZoomed));
+    }
+
+    partial void OnPanXChanged(double value) => OnPropertyChanged(nameof(IsZoomed));
+
+    partial void OnPanYChanged(double value) => OnPropertyChanged(nameof(IsZoomed));
 
     partial void OnSelectedIndexChanged(int value)
     {
@@ -87,9 +118,45 @@ public sealed partial class PreviewViewModel : ObservableObject
             image.IsSelected = image.Index == value;
         }
         Current = Images[value];
+        ResetZoom();
         OnPropertyChanged(nameof(CounterText));
         OnPropertyChanged(nameof(CaptionText));
         OnPropertyChanged(nameof(FileMeta));
+    }
+
+    public void SetZoom(double zoom)
+    {
+        var clamped = Math.Clamp(zoom, 0.25, 5.0);
+        if (clamped <= 1.01)
+        {
+            PanX = 0;
+            PanY = 0;
+        }
+        Zoom = clamped;
+    }
+
+    public void PanBy(double dx, double dy)
+    {
+        if (Zoom <= 1.01)
+        {
+            return;
+        }
+        PanX += dx;
+        PanY += dy;
+    }
+
+    [RelayCommand]
+    private void ZoomIn() => SetZoom(Zoom * 1.25);
+
+    [RelayCommand]
+    private void ZoomOut() => SetZoom(Zoom / 1.25);
+
+    [RelayCommand]
+    private void ResetZoom()
+    {
+        Zoom = 1.0;
+        PanX = 0;
+        PanY = 0;
     }
 
     [RelayCommand]
@@ -121,4 +188,12 @@ public sealed partial class PreviewViewModel : ObservableObject
 
     [RelayCommand]
     private void Close() => CloseRequested?.Invoke();
+
+    public void Dispose()
+    {
+        foreach (var image in Images)
+        {
+            image.Dispose();
+        }
+    }
 }

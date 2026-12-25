@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using AvaloniaEdit;
 using AvaloniaEdit.Indentation;
+using AvaloniaEdit.Search;
 
 namespace SasCodeHub.Controls;
 
@@ -20,6 +21,7 @@ public class SasCodeEditor : TextEditor
 
     private readonly SasColorizer _colorizer = new();
     private readonly SasHighlighter _highlighter;
+    private readonly SearchPanel _searchPanel;
     private bool _syncingText;
 
     protected override Type StyleKeyOverride => typeof(TextEditor);
@@ -36,6 +38,7 @@ public class SasCodeEditor : TextEditor
         TextArea.IndentationStrategy = new DefaultIndentationStrategy();
         TextArea.TextView.LineTransformers.Add(_colorizer);
 
+        _searchPanel = SearchPanel.Install(this);
         _highlighter = new SasHighlighter(this, _colorizer);
         LineNumbersMargin = new Thickness(8, 0, 10, 0);
         FontFamily = new FontFamily(AppFonts.MonoFamily);
@@ -44,6 +47,12 @@ public class SasCodeEditor : TextEditor
         TextChanged += OnEditorTextChanged;
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
         ApplyTheme();
+    }
+
+    public void OpenSearch()
+    {
+        Focus();
+        _searchPanel.Open();
     }
 
     public new string Text
@@ -57,6 +66,12 @@ public class SasCodeEditor : TextEditor
         base.OnAttachedToVisualTree(e);
         ApplyTheme();
         _highlighter.Schedule();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _highlighter.Cancel();
+        base.OnDetachedFromVisualTree(e);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -113,6 +128,7 @@ public class SasCodeEditor : TextEditor
         Foreground = theme.Foreground;
         LineNumbersForeground = theme.LineNumber;
         SearchResultsBrush = theme.SearchResult;
+        _searchPanel.SetSearchResultsBrush(theme.SearchResult);
         TextArea.Background = theme.Background;
         TextArea.SelectionBrush = theme.Selection;
         TextArea.SelectionForeground = theme.SelectionForeground;

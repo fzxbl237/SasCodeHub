@@ -90,10 +90,18 @@ public sealed class PostService : IPostService
     public IReadOnlyList<PostCard> GetCards(PostQuery query)
     {
         var posts = _catalog.Query(query);
+        if (posts.Count == 0)
+        {
+            return [];
+        }
+
+        var postIds = posts.Select(p => p.Id).ToList();
+        var covers = _store.GetCovers(postIds);
         var cards = new List<PostCard>(posts.Count);
         foreach (var post in posts)
         {
-            cards.Add(new PostCard { Post = post, CoverImage = _store.GetCover(post.Id) });
+            covers.TryGetValue(post.Id, out var cover);
+            cards.Add(new PostCard { Post = post, CoverImage = cover });
         }
         return cards;
     }
@@ -128,15 +136,16 @@ public sealed class PostService : IPostService
     public IReadOnlyList<CodePost> GetRelated(string id, int limit = 3)
     {
         var current = _catalog.Get(id);
-        var all = _catalog.Query(new PostQuery());
-        return all.Where(p => p.Id != id)
-                  .OrderByDescending(p => current is not null && p.Category == current.Category)
-                  .ThenByDescending(p => p.UpdatedAt)
-                  .Take(limit)
-                  .ToList();
+        return _catalog.GetRelated(id, current?.Category, limit);
     }
 
     public LibraryStats GetStats() => _catalog.GetStats();
+
+    public IReadOnlyList<CategoryCount> GetCategoryCounts(bool favoritesOnly = false) =>
+        _catalog.GetCategoryCounts(favoritesOnly);
+
+    public IReadOnlyList<string> GetPopularTags(bool favoritesOnly = false, int limit = 16) =>
+        _catalog.GetPopularTags(favoritesOnly, limit);
 
     public CodePost Create(PostDraft draft)
     {
@@ -263,9 +272,22 @@ public sealed class PostService : IPostService
     {
         lock (_gate)
         {
-            var removed = _catalog.Delete(id);
+            var oldDocument = _store.GetDocument(id);
+            var oldImages = _store.GetImages(id);
+
             _store.DeletePost(id);
-            return removed;
+            try
+            {
+                return _catalog.Delete(id);
+            }
+            catch
+            {
+                if (oldDocument is not null)
+                {
+                    _store.Replace(oldDocument, oldImages);
+                }
+                throw;
+            }
         }
     }
 
@@ -281,6 +303,7 @@ public sealed class PostService : IPostService
     {
         lock (_gate)
         {
+            _catalog.Checkpoint();
             _store.Checkpoint();
             return new DatabaseInfo
             {
@@ -304,6 +327,7 @@ public sealed class PostService : IPostService
         {
             _catalog.Clear();
             _store.DeleteAll();
+            _catalog.Shrink();
             _store.Shrink();
             foreach (var draft in SampleData.BuildDrafts())
             {
@@ -319,6 +343,7 @@ public sealed class PostService : IPostService
         {
             _catalog.Clear();
             _store.DeleteAll();
+            _catalog.Shrink();
             _store.Shrink();
             _catalog.SetMeta(SeededKey, "1");
         }
@@ -376,7 +401,6 @@ public sealed class PostService : IPostService
         if (code.Length > MaxCodeChars) errors.Add("SAS 代码不能超过 30 万个字符。");
         if (notes.Length > 4000) errors.Add("分析说明不能超过 4000 个字符。");
         if (tags.Any(t => t.Length > 20)) errors.Add("单个标签不能超过 20 个字符。");
-        if (draft.Images.Count == 0) errors.Add("请至少上传一张输出图片。");
         if (draft.Images.Count > MaxImages) errors.Add($"最多上传 {MaxImages} 张输出图片。");
         foreach (var image in draft.Images)
         {

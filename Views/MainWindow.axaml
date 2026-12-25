@@ -5,10 +5,10 @@
               x:Class="SasCodeHub.Views.MainWindow"
               Title="SAS Code Hub · SAS 代码仓库"
               Icon="/Assets/app.ico"
-              Width="1440"
-              Height="900"
-              MinWidth="1120"
-              MinHeight="720"
+              Width="1360"
+              Height="860"
+              MinWidth="960"
+              MinHeight="640"
               Background="{arc:ArcDesignTokenResource Background}"
               WindowStartupLocation="CenterScreen">
     <views:MainView />

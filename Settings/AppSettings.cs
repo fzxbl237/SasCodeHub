@@ -51,6 +51,15 @@ public sealed class AppSettings
     /// <summary>A release version string the user chose to skip for startup prompts (still shown on manual checks).</summary>
     public string? SkippedUpdateVersion { get; set; }
 
+    /// <summary>Default author pre-filled on new uploads.</summary>
+    public string DefaultAuthor { get; set; } = "数据分析师";
+
+    /// <summary>Workspace or team display name shown in the sidebar footer.</summary>
+    public string WorkspaceName { get; set; } = "数据分析团队";
+
+    /// <summary>Default text encoding when exporting <c>.sas</c> files: <c>Utf8Bom</c>, <c>Utf8</c>, or <c>Gbk</c>.</summary>
+    public string ExportEncoding { get; set; } = "Utf8Bom";
+
     /// <summary>Reads the settings from <paramref name="store"/>; nothing stored, or something unreadable, gives the defaults.</summary>
     public static AppSettings Load(ISettingsStore store)
     {

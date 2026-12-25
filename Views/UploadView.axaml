@@ -40,7 +40,7 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="*,Auto">
+    <Grid x:Name="RootGrid" RowDefinitions="*,Auto" DragDrop.AllowDrop="True">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="28,24,28,28" Spacing="18" MaxWidth="1240" HorizontalAlignment="Stretch">
 
@@ -85,7 +85,7 @@
                                     <TextBlock Classes="section-title" Text="基本信息" />
                                     <TextBlock Classes="muted" Text="这些字段会写入 SQLite，并用于搜索、分类和排序。" />
                                 </StackPanel>
-                                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="12">
                                     <arc:Input Grid.ColumnSpan="2"
                                                Label="标题"
                                                Placeholder="例如：Kaplan-Meier 生存曲线与风险表"
@@ -104,12 +104,23 @@
                                                 SelectedValue="{Binding Category, Mode=TwoWay}"
                                                 Placeholder="选择分类" />
                                     <arc:Input Grid.Row="2"
+                                               Label="文件名"
+                                               Placeholder="例如：km_survival.sas"
+                                               Text="{Binding FileName, Mode=TwoWay}"
+                                               MaxLength="80" />
+                                    <arc:Select Grid.Row="2"
+                                                Grid.Column="1"
+                                                Label="SAS 版本"
+                                                ItemsSource="{Binding SasVersionOptions}"
+                                                SelectedValue="{Binding SasVersion, Mode=TwoWay}"
+                                                Placeholder="选择 SAS 版本" />
+                                    <arc:Input Grid.Row="3"
                                                Grid.ColumnSpan="2"
                                                Label="标签"
                                                Placeholder="生存分析, PROC LIFETEST, 风险表"
                                                Description="{Binding TagHint}"
                                                Text="{Binding TagsText, Mode=TwoWay}" />
-                                    <arc:Textarea Grid.Row="3"
+                                    <arc:Textarea Grid.Row="4"
                                                   Grid.ColumnSpan="2"
                                                   Label="摘要"
                                                   Placeholder="用一两句话说明这段 SAS 代码解决什么问题、输出什么结果。"
@@ -127,18 +138,36 @@
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <StackPanel Spacing="2">
                                         <TextBlock Classes="section-title" Text="SAS 代码" />
-                                        <TextBlock Classes="muted" Text="粘贴代码或导入 .sas 文件；发布后保存在文档库的代码文档中。" />
+                                        <TextBlock Classes="muted" Text="粘贴代码、拖拽或导入 .sas 文件（自动识别 UTF-8 / GBK 编码）。" />
                                     </StackPanel>
-                                    <arc:Button Grid.Column="1"
-                                                Variant="Secondary"
-                                                Size="Small"
-                                                VerticalAlignment="Center"
-                                                Click="OnImportCode">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <lucide:LucideIcon Kind="FileUp" Size="14" />
-                                            <TextBlock Text="导入 .sas 文件" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </arc:Button>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <arc:Button Variant="Ghost"
+                                                    Size="Small"
+                                                    Click="OnOpenCodeSearch"
+                                                    AutomationProperties.Name="代码内查找">
+                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                <lucide:LucideIcon Kind="Search" Size="14" />
+                                                <TextBlock Text="查找" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </arc:Button>
+                                        <arc:Button Variant="Ghost"
+                                                    Size="Small"
+                                                    Command="{Binding ToggleWordWrapCommand}"
+                                                    AutomationProperties.Name="切换自动换行">
+                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                <lucide:LucideIcon Kind="WrapText" Size="14" />
+                                                <TextBlock Text="{Binding WordWrapLabel}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </arc:Button>
+                                        <arc:Button Variant="Secondary"
+                                                    Size="Small"
+                                                    Click="OnImportCode">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <lucide:LucideIcon Kind="FileUp" Size="14" />
+                                                <TextBlock Text="导入 .sas 文件" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </arc:Button>
+                                    </StackPanel>
                                 </Grid>
                                 <StackPanel Spacing="6">
                                     <Grid>
@@ -150,10 +179,9 @@
                                                                     Text="{Binding Code, Mode=TwoWay}"
                                                                     Height="430"
                                                                     ShowLineNumbers="True"
-                                                                    WordWrap="False"
+                                                                    WordWrap="{Binding IsWordWrap}"
                                                                     Padding="10,8,0,8"
-                                                                    FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
-                                                                    FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                                    FontSize="13"
                                                                     AutomationProperties.Name="SAS 代码" />
                                         </Border>
                                         <!-- Placeholder overlay: SasCodeEditor has no built-in placeholder. -->
@@ -162,9 +190,9 @@
                                                    IsVisible="{Binding Code, Converter={x:Static conv:StringConverters.IsNullOrEmpty}}"
                                                    Text="在这里粘贴 SAS 程序，例如：&#10;&#10;proc lifetest data=adtte plots=(survival(atrisk=0 to 36 by 6));&#10;    time aval * cnsr(1);&#10;    strata trt / test=logrank;&#10;run;"
                                                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
-                                                   FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
-                                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
-                                                   LineHeight="19.6"
+                                                   FontFamily="{DynamicResource SasMonoFontFamily}"
+                                                   FontSize="13"
+                                                   LineHeight="18.2"
                                                    TextWrapping="Wrap" />
                                     </Grid>
                                     <TextBlock Text="{Binding CodeError}"
@@ -182,6 +210,23 @@
                                                FontSize="{arc:ArcDesignTokenResource TypeXS}"
                                                Foreground="{arc:ArcDesignTokenResource TextMuted}" />
                                 </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="panel" Padding="18,16">
+                            <StackPanel Spacing="10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="section-title" Text="分析说明" />
+                                    <TextBlock Classes="muted" Text="补充统计方法、数据集前提、关键参数或结果解读（选填，最多 4000 字）。" />
+                                </StackPanel>
+                                <arc:Textarea Label="分析说明"
+                                              IsLabelVisible="False"
+                                              Placeholder="例如：先用 PROC FORMAT 定义组别标签，再通过 ODS GRAPHICS 输出生存曲线与风险表..."
+                                              Text="{Binding Notes, Mode=TwoWay}"
+                                              ErrorMessage="{Binding NotesError}"
+                                              MaxLength="4000"
+                                              FrameMinHeight="110"
+                                              IsResizable="False" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -228,10 +273,11 @@
                                                    FontWeight="Medium"
                                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
                                                    HorizontalAlignment="Center" />
-                                        <TextBlock Text="选择文件，或按 Ctrl+V 粘贴剪贴板图片（PNG、JPG、WebP、BMP、GIF）"
+                                        <TextBlock Text="选择或拖拽图片到页面，或按 Ctrl+V 粘贴剪贴板图片"
                                                    FontSize="{arc:ArcDesignTokenResource TypeXS}"
                                                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
-                                                   HorizontalAlignment="Center" />
+                                                   HorizontalAlignment="Center"
+                                                   TextWrapping="Wrap" />
                                         <arc:Button Variant="Secondary"
                                                     Size="Small"
                                                     Margin="0,4,0,0"
@@ -317,13 +363,32 @@
                                                                        Foreground="{arc:ArcDesignTokenResource TextMuted}"
                                                                        TextTrimming="CharacterEllipsis"
                                                                        VerticalAlignment="Center" />
-                                                            <arc:Button Grid.Column="1"
-                                                                        Content="设为封面"
-                                                                        Variant="Ghost"
-                                                                        Size="Small"
-                                                                        IsVisible="{Binding ShowSetCover}"
-                                                                        Command="{Binding $parent[views:UploadView].((vm:UploadViewModel)DataContext).SetCoverCommand}"
-                                                                        CommandParameter="{Binding}" />
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                                                                <arc:Button Classes="icon-danger"
+                                                                            Variant="Ghost"
+                                                                            IsEnabled="{Binding CanMoveUp}"
+                                                                            AutomationProperties.Name="上移图片"
+                                                                            arc:Tooltip.Tip="上移"
+                                                                            Command="{Binding $parent[views:UploadView].((vm:UploadViewModel)DataContext).MoveImageUpCommand}"
+                                                                            CommandParameter="{Binding}">
+                                                                    <lucide:LucideIcon Kind="ChevronUp" Size="14" />
+                                                                </arc:Button>
+                                                                <arc:Button Classes="icon-danger"
+                                                                            Variant="Ghost"
+                                                                            IsEnabled="{Binding CanMoveDown}"
+                                                                            AutomationProperties.Name="下移图片"
+                                                                            arc:Tooltip.Tip="下移"
+                                                                            Command="{Binding $parent[views:UploadView].((vm:UploadViewModel)DataContext).MoveImageDownCommand}"
+                                                                            CommandParameter="{Binding}">
+                                                                    <lucide:LucideIcon Kind="ChevronDown" Size="14" />
+                                                                </arc:Button>
+                                                                <arc:Button Content="设为封面"
+                                                                            Variant="Ghost"
+                                                                            Size="Small"
+                                                                            IsVisible="{Binding ShowSetCover}"
+                                                                            Command="{Binding $parent[views:UploadView].((vm:UploadViewModel)DataContext).SetCoverCommand}"
+                                                                            CommandParameter="{Binding}" />
+                                                            </StackPanel>
                                                         </Grid>
                                                     </StackPanel>
                                                 </Grid>
@@ -367,7 +432,7 @@
                 BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
                 Background="{arc:ArcDesignTokenResource Surface}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MaxWidth="1240" HorizontalAlignment="Stretch">
-                <TextBlock Text="发布前会校验标题、摘要、SAS 代码和至少一张输出图片。"
+                <TextBlock Text="发布前会校验标题、摘要和 SAS 代码；输出图片为选填，支持 Ctrl+S 快捷保存。"
                            FontSize="{arc:ArcDesignTokenResource TypeSM}"
                            Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                            VerticalAlignment="Center"

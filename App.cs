@@ -20,6 +20,7 @@ public partial class App : Application
         // AvaloniaEdit's Fluent theme expects these FluentTheme tokens; Arc's theme does not define them.
         Resources["ControlContentThemeFontSize"] = 14d;
         Resources["ContentControlThemeFontFamily"] = new FontFamily("Inter");
+        Resources["SasMonoFontFamily"] = new FontFamily(AppFonts.MonoFamily);
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -31,6 +32,7 @@ public partial class App : Application
             var mainViewModel = Services.GetRequiredService<MainViewModel>();
             var window = new MainWindow { DataContext = mainViewModel };
             window.Opened += (_, _) => mainViewModel.StartAutoUpdateCheck();
+            desktop.Exit += (_, _) => (Services as IDisposable)?.Dispose();
             desktop.MainWindow = window;
         }
         base.OnFrameworkInitializationCompleted();

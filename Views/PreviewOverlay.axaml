@@ -37,8 +37,11 @@
         </Style>
     </UserControl.Styles>
 
-    <Border Background="{arc:ArcDesignTokenResource Scrim}" Padding="30">
-        <Border MaxWidth="1280"
+    <Border x:Name="ScrimBorder"
+            Background="{arc:ArcDesignTokenResource Scrim}"
+            Padding="30"
+            PointerPressed="OnScrimPointerPressed">
+        <Border MaxWidth="1360"
                 CornerRadius="{arc:ArcDesignTokenResource RadiusSurface}"
                 Background="{arc:ArcDesignTokenResource Surface}"
                 BorderBrush="{arc:ArcDesignTokenResource Border}"
@@ -46,22 +49,65 @@
                 ClipToBounds="True">
             <Grid RowDefinitions="Auto,*,Auto" Margin="20,16,20,18">
                 <!-- Header -->
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
                     <StackPanel Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Title}"
                                    FontSize="{arc:ArcDesignTokenResource TypeLG}"
                                    FontWeight="SemiBold"
                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="输出图片预览 · 使用 ← → 切换，Esc 关闭"
+                        <TextBlock Text="输出图片预览 · 滚轮缩放、拖拽平移、双击放大 · ← → 切换 · Esc 或点击遮罩关闭"
                                    FontSize="{arc:ArcDesignTokenResource TypeXS}"
-                                   Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                   Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                   TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <arc:Badge Grid.Column="1"
+
+                    <!-- Zoom & image actions -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <arc:Button Variant="Secondary"
+                                    Size="Small"
+                                    IsEnabled="{Binding CanZoomOut}"
+                                    AutomationProperties.Name="缩小"
+                                    Command="{Binding ZoomOutCommand}">
+                            <lucide:LucideIcon Kind="ZoomOut" Size="14" />
+                        </arc:Button>
+                        <arc:Button Variant="Ghost"
+                                    Size="Small"
+                                    Content="{Binding ZoomPercentText}"
+                                    AutomationProperties.Name="重置缩放"
+                                    Command="{Binding ResetZoomCommand}" />
+                        <arc:Button Variant="Secondary"
+                                    Size="Small"
+                                    IsEnabled="{Binding CanZoomIn}"
+                                    AutomationProperties.Name="放大"
+                                    Command="{Binding ZoomInCommand}">
+                            <lucide:LucideIcon Kind="ZoomIn" Size="14" />
+                        </arc:Button>
+                        <arc:Button Variant="Secondary"
+                                    Size="Small"
+                                    Click="OnCopyImage"
+                                    AutomationProperties.Name="复制图片">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <lucide:LucideIcon Kind="Copy" Size="14" />
+                                <TextBlock Text="复制图片" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
+                        <arc:Button Variant="Secondary"
+                                    Size="Small"
+                                    Click="OnSaveImage"
+                                    AutomationProperties.Name="保存图片">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <lucide:LucideIcon Kind="Download" Size="14" />
+                                <TextBlock Text="保存图片" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
+                    </StackPanel>
+
+                    <arc:Badge Grid.Column="2"
                                Tone="Info"
                                Content="{Binding CounterText}"
                                VerticalAlignment="Center" />
-                    <arc:Button Grid.Column="2"
+                    <arc:Button Grid.Column="3"
                                 Classes="icon-close"
                                 Variant="Secondary"
                                 AutomationProperties.Name="关闭预览"
@@ -70,16 +116,24 @@
                     </arc:Button>
                 </Grid>
 
-                <!-- Large image -->
-                <Border Grid.Row="1"
+                <!-- Large image with zoom and drag pan -->
+                <Border x:Name="ImageViewport"
+                        Grid.Row="1"
                         Margin="0,14,0,12"
                         CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}"
                         Background="{arc:ArcDesignTokenResource SurfaceMuted}"
-                        ClipToBounds="True">
+                        ClipToBounds="True"
+                        PointerWheelChanged="OnImageWheel"
+                        PointerPressed="OnImagePointerPressed"
+                        PointerMoved="OnImagePointerMoved"
+                        PointerReleased="OnImagePointerReleased"
+                        DoubleTapped="OnImageDoubleTapped">
                     <Grid>
-                        <Image Source="{Binding Current.Bitmap}"
+                        <Image x:Name="PreviewImage"
+                               Source="{Binding Current.Bitmap}"
                                Stretch="Uniform"
                                Margin="22"
+                               RenderTransformOrigin="50%,50%"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center" />
 
